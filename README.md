@@ -2,9 +2,13 @@
 
 *Xenogears* (PlayStation, 1998) on two screens. The game plays on the upper one; the lower one is a touch screen of its own, drawn in the game's own look. It is made for the AYN Thor and should run on other Android devices with a second display. On a computer the second screen is a second window.
 
+https://github.com/user-attachments/assets/dcf05eb6-de4a-408b-ac5f-32fcb4954c8c
+
+*The port in a minute. GitHub mutes it at first: turn the sound on for the game's music. The scenes are the port itself, recorded on a Mac; the handheld around them is drawn.*
+
 Nothing is emulated. The port is built on [Weltall](https://github.com/Roman215/Weltall), which is the game's engine written anew, and has all that Weltall has: high resolution, widescreen, a free camera, save states, texture packs and more.
 
-**You need your own discs.** Nothing of the game is in the app, and only the screenshots below are in this repository.
+**You need your own discs.** Nothing of the game is in the app, and nothing of it is here but the video above and the screenshots below.
 
 ## The second screen
 
@@ -104,4 +108,4 @@ cd engine && ../build-tests/WeltallCoreTests "[SecondScreen]"
 - To build it only: the [Gradle](https://gradle.org) wrapper in `android`, Apache License 2.0, and `Catch.cmake` with `CatchAddTests.cmake` in `engine/ThirdParty/Catch2`, [BSD 3-Clause License](https://cmake.org/licensing).
 - What is new here: MIT License (`LICENSE`).
 
-*Xenogears* belongs to Square Enix. This project has nothing to do with them, and its licences cover none of the game, the screenshots included.
+*Xenogears* belongs to Square Enix. This project has nothing to do with them, and its licences cover none of the game, the video and the screenshots included.
