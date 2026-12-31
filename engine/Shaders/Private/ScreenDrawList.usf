@@ -1,0 +1,82 @@
+// Draws a screen's 2D layer the way the PlayStation's GPU draws its primitives, at any resolution:
+// flat or Gouraud colors, textures modulated by the color (128 leaves a texel unchanged), texel 0
+// transparent, and a semi-transparent primitive's pixels blended in one of the GPU's four modes.
+// A textured semi-transparent primitive is drawn twice: its plain texels opaque, then the texels
+// with bit 15 set blended, which is how the GPU treats them. Texels are fetched from VRAM through
+// their primitive's page and CLUT.
+
+#include "/Engine/Public/Platform.ush"
+#include "/Weltall/Private/PsxVram.ush"
+#include "/Weltall/Private/ScreenDrawListRules.ush"
+#include "/Weltall/Private/TextureReplacementParameters.ush"
+#include "/Weltall/Private/TextureReplacements.ush"
+
+struct FScreenVertex
+{
+	// Game-screen pixels.
+	float2 Position;
+	// Texel units, rounded down per pixel.
+	float2 TexCoord;
+	// 0-255 per channel.
+	float4 Color;
+	// The pixels drawn, in game-screen pixels: left, top, right, bottom (exclusive).
+	float4 Clip;
+	// 0, or DRAW_LIST_NO_TEXTURE without one.
+	uint Texture;
+	uint Flags;
+	// The texture's page and CLUT, packed.
+	uint VramTexture;
+	// The primitive's first and last texels, u and v a byte each.
+	uint TexelBounds;
+};
+
+StructuredBuffer<FScreenVertex> Vertices;
+Texture2D<uint> Vram;
+// Per unit of the console's rows, its even line's mark in the low half and its odd line's in the high.
+Texture2D<uint> GlyphMarks;
+// How much of a texel the letter covers, and the letter with its outline.
+Texture2D<float2> GlyphSheet;
+SamplerState GlyphSampler;
+// The sheet's texels across one of the game's pixels; 0 where no text has a finer font.
+uint GlyphScale;
+// Where the game screen lies in the render target, in its pixels: x, y, width, height.
+float4 ScreenRect;
+// The game screen's size in its own pixels.
+float2 ScreenSize;
+float2 TargetSize;
+uint FirstVertex;
+uint DrawPass;
+float ColorScale;
+float OutputAlpha;
+uint AddsColor;
+
+#include "FineGlyphs.ush"
+#include "ScreenDrawListPixel.ush"
+
+void MainVS(
+	uint VertexId : SV_VertexID,
+	out float4 OutPosition : SV_POSITION,
+	noperspective out float2 OutTexCoord : TEXCOORD0,
+	noperspective out float4 OutColor : COLOR0,
+	nointerpolation out float4 OutClip : TEXCOORD1,
+	nointerpolation out uint4 OutTexture : TEXCOORD2)
+{
+	const FScreenVertex Vertex = Vertices[FirstVertex + VertexId];
+	const float2 Target = ScreenRect.xy + Vertex.Position * ScreenRect.zw / ScreenSize;
+	const float2 Ndc = Target / TargetSize * 2.0 - 1.0;
+	OutPosition = float4(Ndc.x, -Ndc.y, 0.0, 1.0);
+	OutTexCoord = Vertex.TexCoord;
+	OutColor = Vertex.Color;
+	OutClip = Vertex.Clip;
+	OutTexture = uint4(Vertex.Texture, Vertex.Flags, Vertex.VramTexture, Vertex.TexelBounds);
+}
+
+float4 MainPS(
+	float4 SvPosition : SV_POSITION,
+	noperspective float2 TexCoord : TEXCOORD0,
+	noperspective float4 Color : COLOR0,
+	nointerpolation float4 Clip : TEXCOORD1,
+	nointerpolation uint4 Texture : TEXCOORD2) : SV_Target0
+{
+	return ShadeDrawListPixel((SvPosition.xy - ScreenRect.xy) * ScreenSize / ScreenRect.zw, TexCoord, Color, Clip, Texture);
+}

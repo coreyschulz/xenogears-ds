@@ -1,0 +1,48 @@
+// Draws a picture as a CRT shows it (CrtRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+
+// The composed picture; the lines recovered from it; the signal they make; its light gathered across, and down too.
+Texture2D Picture;
+Texture2D Lines;
+Texture2D Signal;
+Texture2D GlowAcross;
+Texture2D Glow;
+SamplerState LinearClamp;
+#define LinesSampler LinearClamp
+#define SignalSampler LinearClamp
+#define GlowSampler LinearClamp
+
+// How the lines lie (Weltall::FCrtRaster): in the composed picture, SourceSize large, and in the output's area, OutputSize
+// large from AreaMin on.
+int2 SourceSize;
+float SourceLinePitch;
+float FirstSourceLineTop;
+int2 OutputSize;
+float2 AreaMin;
+float LinePitch;
+float FirstLineTop;
+int LineCount;
+// The lines' and the signal's size, and the glow's.
+int2 LinesSize;
+int2 GlowSize;
+
+// The signal's Gaussians along a line, in its pixels, and the glow's, in cells; the tube's gamma and the display's.
+float LumaSigma;
+float ChromaSigma;
+float GlowSigma;
+float TubeGamma;
+float DisplayGamma;
+float ScanlineStrength;
+float GlowAmount;
+// 0 none, 1 an aperture grille, 2 a slot mask; its triads MaskPitch display pixels wide, mixed in by MaskStrength.
+int MaskKind;
+int MaskPitch;
+float MaskStrength;
+// The glass: how far its edges bend (the vertical edges' and the horizontal ones', at the corners, in half picture heights),
+// its corners' radius in display pixels, and how much it darkens towards them.
+float2 Curve;
+float CornerRadius;
+float Vignette;
+
+#include "CrtRules.ush"

@@ -1,0 +1,20 @@
+// The movie picture's pixel shader (ScreenMovieRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+
+Texture2D<float> Luma;
+Texture2D<float2> Chroma;
+Texture2D<float4> Subtitle;
+SamplerState LumaSampler;
+SamplerState ChromaSampler;
+SamplerState SubtitleSampler;
+// Where the game screen lies in the render target, in its pixels: x, y, width, height.
+float4 ScreenRect;
+// The game screen's size in its own pixels.
+float2 ScreenSize;
+// Where the picture's shown part lies in the game screen: x, y, width, height.
+float4 Placement;
+// The whole picture's size in its pixels.
+float2 PictureSize;
+
+#include "ScreenMovieRules.ush"

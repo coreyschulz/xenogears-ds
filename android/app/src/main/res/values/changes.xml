@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!--
+		What an activity can take as it comes (android:configChanges): colorMode, density, fontScale, fontWeightAdjustment,
+		grammaticalGender, keyboard, keyboardHidden, layoutDirection, locale, mcc, mnc, navigation, orientation, screenLayout,
+		screenSize, smallestScreenSize, touchscreen and uiMode, which are 0x5000ffff; and 0x80000000, which has no name there: the
+		system's own resources change with its colours, its font and its way to navigate.
+	-->
+	<integer name="every_change">0xd000ffff</integer>
+</resources>

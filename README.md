@@ -1,1 +1,99 @@
-# xenogears-ds
+# Xenogears DS
+
+*Xenogears* (PlayStation, 1998) on two screens. The game plays on the upper one; the lower one is a touch screen of its own, drawn in the game's own look. It is made for the AYN Thor and should run on other Android devices with a second display. On a computer the second screen is a second window.
+
+Nothing is emulated. The port is built on [Weltall](https://github.com/Roman215/Weltall), which is the game's engine written anew, and has all that Weltall has: high resolution, widescreen, a free camera, save states, texture packs and more.
+
+**You need your own discs.** Nothing of the game is in this repository or in the app.
+
+## The second screen
+
+| | What it shows |
+|---|---|
+| **Walking about** | The map of the place as far as you have seen it, with the people on it, save points, and the ways out with where they lead. The party with HP, gold and play time. A button for each part of the menu |
+| **Talking** | What has been said, to read again. The answers to a question, to touch |
+| **World map** | The world with the places you know, the party and the ship. A button to enter the place you stand at |
+| **Battle** | The party, every command as a button, the Deathblows you can finish from here, your items and Ether with what they do |
+| **Menus and shops** | The game's own, to touch. The upper screen goes on showing where you are |
+| **Movies** | Nothing, until you touch it: then a button to skip |
+
+The upper screen is left with the picture: the compass, the small map, the battle's windows and the menus move down.
+
+All of it works with buttons too, and you can go from one to the other at any moment. Maps can be pulled about, and a tap shows them whole or near.
+
+**Options → Display → Second screen**, near the end of that page, has:
+
+- **Use second screen**: off, the game plays on one screen as Weltall does.
+- **Declutter main screen**: off, the upper screen keeps what the lower one shows.
+- **Enemy details**: shows the enemies' HP, weaknesses and drops in battle. It starts off, because the game does not tell you.
+- **Dim when idle** and **Touch sounds**.
+
+## What you need
+
+- An Android device with two displays, Android 10 or later, a 64-bit ARM processor and Vulkan.
+- Your own disc images of the USA or the Japanese release: BIN with CUE, CHD, IMG, MDF or ISO. An ISO usually leaves out the sound of the movies, so take one of the others if you can. One disc is enough to start.
+- No BIOS file.
+
+## Installing it
+
+1. Get the APK from the [releases](https://github.com/coreyschulz/xenogears-ds/releases/latest) and open it on the device, or run `adb install` from a computer. [android/README.md](android/README.md) tells how to build it yourself.
+2. Copy the disc images into a folder on the device or its card, not straight into `Download`: Android does not let apps open that one.
+3. Start the app and choose the folder. It is asked for once. The images are read where they are, so leave them there.
+
+The buttons go by their place, as on a PlayStation controller: the bottom one is ×, the right one ○. **Options → Controls** changes any of them.
+
+**Android deletes the saves with the app.** **Options → Saves → Back up saves** puts them all into one file, wherever you like, but not the save states; **Restore saves** brings them back. An update installed over the app keeps them.
+
+## On a computer
+
+The same program, with a second window that takes the mouse as a finger.
+
+**The Mac app** is in the [releases](https://github.com/coreyschulz/xenogears-ds/releases/latest) too, for macOS 13.3 or later on Apple silicon and Intel. Unzip it, put your disc images into the folder `Games` beside the app, and open the app. Apple has not notarized it, so macOS blocks it the first time: go to **System Settings → Privacy & Security** then, and click **Open Anyway**.
+
+**To build it** you need CMake 3.25, Ninja, a C++20 compiler and the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home). SDL is downloaded as the build is configured. On a Mac, with your version of the Vulkan SDK in the first line:
+
+```sh
+export VULKAN_SDK=~/VulkanSDK/1.4.328.1/macOS
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S engine/Source/WeltallSdl -B build
+ninja -C build WeltallSdl
+```
+
+This makes `build/XenogearsDS.app`, for the Mac it is built on. Put a folder `Games` with your disc images beside it, or choose their folder when it asks. The app in the releases is configured with `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3` as well, and signed with `codesign --force --deep --sign -`.
+
+Settings and saves are in `~/Library/Application Support/Xenogears DS`.
+
+For Linux and Windows there are presets in `engine/Source/WeltallSdl/CMakePresets.json`. They are Weltall's, and nobody has tried this port with them.
+
+## What has been tried
+
+- A Mac with two windows, and an emulated device with Android 13 and two displays.
+- **Not a real Thor yet.** How smooth it is there, its own buttons and its battery are to be seen.
+- The USA discs. The Japanese release should work, but nobody has played this port with it.
+- Nobody has played this port through to the end.
+
+**Something wrong?** Please report it in [this repository's issues](https://github.com/coreyschulz/xenogears-ds/issues), not to Weltall, with the log: **Options → Saves → Save the log** on Android, `~/Library/Application Support/Xenogears DS/Logs/Weltall.log` on a Mac.
+
+## In this repository
+
+| | |
+|---|---|
+| `engine` | Weltall 1.1.4 with the second screen. [engine/UPSTREAM.md](engine/UPSTREAM.md) lists what is new and what is changed |
+| `engine/Source/WeltallCore/Private/SecondScreen` | The second screen's pages |
+| `android` | The Android app |
+
+The tests need your discs in `engine/Games`, and skip what they cannot find:
+
+```sh
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S engine/Tests -B build-tests
+ninja -C build-tests WeltallCoreTests
+cd engine && ../build-tests/WeltallCoreTests "[SecondScreen]"
+```
+
+## Credits and licences
+
+- [Weltall](https://github.com/Roman215/Weltall) by Roman215, MIT License (`engine/LICENSE`). Without it there would be no port.
+- [SDL](https://www.libsdl.org), zlib License, and what `engine/ThirdPartyNotices.md` lists.
+- To build it only: the [Gradle](https://gradle.org) wrapper in `android`, Apache License 2.0, and `Catch.cmake` with `CatchAddTests.cmake` in `engine/ThirdParty/Catch2`, [BSD 3-Clause License](https://cmake.org/licensing).
+- What is new here: MIT License (`LICENSE`).
+
+*Xenogears* belongs to Square Enix. This project has nothing to do with them, and its licences cover none of the game.

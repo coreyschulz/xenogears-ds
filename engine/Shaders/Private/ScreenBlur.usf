@@ -1,0 +1,19 @@
+// Blurs a picture as the PlayStation's 2 x 2 means do (ScreenBlurRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+
+Texture2D Source;
+SamplerState LinearClamp;
+// The source's size in its pixels.
+float2 SourceSize;
+// The picture's area in the source: its first and last pixel centres, in texture coordinates.
+float4 AreaUv;
+// One pixel of the original's screen, in the source's pixels.
+float Step;
+
+#include "/Weltall/Private/ScreenBlurRules.ush"
+
+float4 MainPS(float4 SvPosition : SV_POSITION) : SV_Target0
+{
+	return BlurredPixel(SvPosition.xy);
+}

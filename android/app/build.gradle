@@ -1,0 +1,150 @@
+import javax.inject.Inject
+
+plugins {
+	id 'com.android.application'
+}
+
+def engine = file('../../engine')
+
+/** A key of the builder's own for the release (README.md); without one it is signed as the debug build is. */
+def ownKey = new Properties()
+def ownKeyFile = rootProject.file('keystore.properties')
+if (ownKeyFile.exists()) {
+	ownKeyFile.withInputStream { ownKey.load(it) }
+}
+
+/** What the builder adds to the native build (README.md): at most so many compilers at once, and options of CMake's. */
+def nativeOptions = []
+if (project.hasProperty('nativeJobs')) {
+	nativeOptions += ["-DCMAKE_JOB_POOLS:STRING=native=${project.property('nativeJobs')}", '-DCMAKE_JOB_POOL_COMPILE:STRING=native', '-DCMAKE_JOB_POOL_LINK:STRING=native']
+}
+nativeOptions += (findProperty('nativeOptions') ?: '').tokenize()
+
+/** Where the native build leaves the licences of what is linked into the game (src/main/cpp/CMakeLists.txt). */
+def notices = layout.buildDirectory.dir('generated/notices').get()
+
+base {
+	archivesName = "XenogearsDS-$appVersionName"
+}
+
+android {
+	namespace = 'com.xenogearsds.app'
+	compileSdk = 35
+	buildToolsVersion = '35.0.0'
+	ndkVersion = '28.2.13676358'
+
+	defaultConfig {
+		applicationId = 'com.xenogearsds.app'
+		minSdk = 29
+		targetSdk = 34
+		versionCode = appVersionCode as int
+		versionName = appVersionName
+		ndk {
+			abiFilters 'arm64-v8a'
+		}
+		externalNativeBuild {
+			cmake {
+				// The engine's project has programs for a computer too.
+				targets 'main'
+				// One build for the debug APK and the release: optimised, with its symbols beside it.
+				arguments(*(['-DCMAKE_BUILD_TYPE=RelWithDebInfo', '-DANDROID_STL=c++_static', "-DNOTICES_FOLDER=${notices.asFile}"] + nativeOptions))
+			}
+		}
+	}
+
+	externalNativeBuild {
+		cmake {
+			path = file('src/main/cpp/CMakeLists.txt')
+			version = '3.25.0+'
+		}
+	}
+
+	signingConfigs {
+		if (!ownKey.isEmpty()) {
+			own {
+				storeFile = rootProject.file(ownKey.getProperty('storeFile'))
+				storePassword = ownKey.getProperty('storePassword')
+				keyAlias = ownKey.getProperty('keyAlias')
+				keyPassword = ownKey.getProperty('keyPassword')
+			}
+		}
+	}
+
+	buildTypes {
+		release {
+			minifyEnabled = false
+			signingConfig = ownKey.isEmpty() ? signingConfigs.debug : signingConfigs.own
+		}
+	}
+
+	compileOptions {
+		sourceCompatibility = JavaVersion.VERSION_17
+		targetCompatibility = JavaVersion.VERSION_17
+	}
+
+	packaging {
+		jniLibs {
+			// Read from the APK itself, where it lies whole at a multiple of 16 KiB.
+			useLegacyPackaging = false
+		}
+	}
+
+	// A list of the libraries used, readable by the Play store alone; there are none.
+	dependenciesInfo {
+		includeInApk = false
+		includeInBundle = false
+	}
+
+	lint {
+		// SDL's sources are kept as SDL has them.
+		abortOnError = false
+	}
+}
+
+/** The files the game reads beside itself on a computer, and the licences, as the folder Content of the APK's assets (ContentFolder.java). */
+abstract class GatherContent extends DefaultTask {
+	@InputFiles
+	@PathSensitive(PathSensitivity.RELATIVE)
+	abstract ConfigurableFileCollection getContent()
+
+	/** By the names they are given. */
+	@Input
+	abstract MapProperty<String, String> getLicences()
+
+	@InputFiles
+	@PathSensitive(PathSensitivity.NONE)
+	abstract ConfigurableFileCollection getLicenceFiles()
+
+	@OutputDirectory
+	abstract DirectoryProperty getFolder()
+
+	@Inject
+	abstract FileSystemOperations getFiles()
+
+	@TaskAction
+	void gather() {
+		files.sync { sync ->
+			sync.into(folder.dir('Content'))
+			sync.from(content)
+			licences.get().each { name, path -> sync.from(path) { it.rename { name } } }
+		}
+	}
+}
+
+androidComponents {
+	onVariants(selector().all()) { variant ->
+		def named = variant.name.capitalize()
+		def licences = [
+			'LICENSE.txt'        : rootProject.file('../LICENSE').path,
+			'LICENSE-Weltall.txt': new File(engine, 'LICENSE').path,
+			'NOTICES.txt'        : notices.file('NOTICES.txt').asFile.path,
+		]
+		def gathered = tasks.register("gather${named}Content", GatherContent) {
+			dependsOn "externalNativeBuild$named"
+			it.content.from(new File(engine, 'Content'))
+			it.licences.putAll(licences)
+			it.licenceFiles.from(licences.values())
+		}
+		variant.sources.assets.addGeneratedSourceDirectory(gathered) { it.folder }
+	}
+}

@@ -1,0 +1,151 @@
+diff --git a/include/SDL3/SDL_video.h b/include/SDL3/SDL_video.h
+index 2f06295..360b85c 100644
+--- a/include/SDL3/SDL_video.h
++++ b/include/SDL3/SDL_video.h
+@@ -1408,6 +1408,8 @@ extern SDL_DECLSPEC SDL_Window * SDLCALL SDL_CreatePopupWindow(SDL_Window *paren
+  */
+ extern SDL_DECLSPEC SDL_Window * SDLCALL SDL_CreateWindowWithProperties(SDL_PropertiesID props);
+ 
++/* Altered for Xenogears DS: an ANativeWindow the app has, which the window made stands over. */
++#define SDL_PROP_WINDOW_CREATE_ANDROID_WINDOW_POINTER                      "SDL.window.create.android.window"
+ #define SDL_PROP_WINDOW_CREATE_ALWAYS_ON_TOP_BOOLEAN               "SDL.window.create.always_on_top"
+ #define SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN                  "SDL.window.create.borderless"
+ #define SDL_PROP_WINDOW_CREATE_CONSTRAIN_POPUP_BOOLEAN             "SDL.window.create.constrain_popup"
+diff --git a/src/gpu/vulkan/SDL_gpu_vulkan.c b/src/gpu/vulkan/SDL_gpu_vulkan.c
+index a7d8d57..4677402 100644
+--- a/src/gpu/vulkan/SDL_gpu_vulkan.c
++++ b/src/gpu/vulkan/SDL_gpu_vulkan.c
+@@ -10138,10 +10138,15 @@ static bool VULKAN_INTERNAL_AcquireSwapchainTexture(
+         SDL_VideoDevice *videoDevice = SDL_GetVideoDevice();
+         SDL_assert(videoDevice);
+         SDL_assert(videoDevice->Vulkan_CreateSurface);
++        // Altered for Xenogears DS: the swapchain goes before its surface. It was left behind at every lost surface (each pause on Android).
++        VULKAN_Wait((SDL_GPURenderer *)renderer);
++        VULKAN_INTERNAL_DestroySwapchain(renderer, windowData);
+         renderer->vkDestroySurfaceKHR(
+                 renderer->instance,
+                 windowData->surface,
+                 NULL);
++        // Altered for Xenogears DS: a surface that cannot be made again now is tried once more later, and must not be destroyed twice.
++        windowData->surface = VK_NULL_HANDLE;
+         if (!videoDevice->Vulkan_CreateSurface(
+                 videoDevice,
+                 windowData->window,
+@@ -10205,11 +10210,17 @@ static bool VULKAN_INTERNAL_AcquireSwapchainTexture(
+         acquireResult = renderer->vkAcquireNextImageKHR(
+             renderer->logicalDevice,
+             windowData->swapchain,
+-            SDL_MAX_UINT64,
++            // Altered for Xenogears DS: without blocking, no image is waited for either. A second display that sleeps gives none back.
++            block ? SDL_MAX_UINT64 : 0,
+             windowData->imageAvailableSemaphore[windowData->frameCounter],
+             VK_NULL_HANDLE,
+             &swapchainImageIndex);
+ 
++        if (!block && (acquireResult == VK_NOT_READY || acquireResult == VK_TIMEOUT)) {
++            // No image is free: not an error, the texture stays NULL and rendering should be skipped.
++            return true;
++        }
++
+         if (acquireResult == VK_SUCCESS || acquireResult == VK_SUBOPTIMAL_KHR) {
+             break;  // we got the next image!
+         }
+diff --git a/src/video/android/SDL_androidwindow.c b/src/video/android/SDL_androidwindow.c
+index 4652b5f..121f38e 100644
+--- a/src/video/android/SDL_androidwindow.c
++++ b/src/video/android/SDL_androidwindow.c
+@@ -33,9 +33,39 @@
+ #include "SDL_androidwindow.h"
+ 
+ 
+-// Currently only one window
++// The activity's own window. (Altered for Xenogears DS: further windows may stand over surfaces the app brings.)
+ SDL_Window *Android_Window = NULL;
+ 
++/* Altered for Xenogears DS: a window over a surface the app made itself, such as that of a Presentation on a second
++ * display. The activity's window keeps the focus, the title, the orientation and the fullscreen style; this one is only
++ * drawn to. The app destroys it before or after the surface goes: the window holds its own reference.
++ */
++static bool Android_CreateSurfaceWindow(SDL_Window *window, ANativeWindow *native_window)
++{
++    SDL_WindowData *data = (SDL_WindowData *)SDL_calloc(1, sizeof(*data));
++    if (!data) {
++        return false;
++    }
++
++#ifdef SDL_VIDEO_OPENGL_EGL
++    data->egl_surface = EGL_NO_SURFACE;
++#endif
++    ANativeWindow_acquire(native_window);
++    data->native_window = native_window;
++
++    window->x = 0;
++    window->y = 0;
++    window->w = ANativeWindow_getWidth(native_window);
++    window->h = ANativeWindow_getHeight(native_window);
++    // As with other windows SDL did not make: it is neither shown nor hidden by SDL, which would move the focus.
++    window->flags |= SDL_WINDOW_EXTERNAL;
++    window->flags &= ~SDL_WINDOW_HIDDEN;
++    window->internal = data;
++
++    SDL_SetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, native_window);
++    return true;
++}
++
+ bool Android_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_PropertiesID create_props)
+ {
+     SDL_WindowData *data;
+@@ -45,6 +75,12 @@ bool Android_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Proper
+         return false;
+     }
+ 
++    ANativeWindow *own_window = (ANativeWindow *)SDL_GetPointerProperty(create_props, SDL_PROP_WINDOW_CREATE_ANDROID_WINDOW_POINTER, NULL);
++    if (own_window) {
++        result = Android_CreateSurfaceWindow(window, own_window);
++        goto endfunction;
++    }
++
+     if (Android_Window) {
+         result = SDL_SetError("Android only supports one window");
+         goto endfunction;
+@@ -107,6 +143,9 @@ endfunction:
+ 
+ void Android_SetWindowTitle(SDL_VideoDevice *_this, SDL_Window *window)
+ {
++    if (window->flags & SDL_WINDOW_EXTERNAL) {
++        return;
++    }
+     Android_JNI_SetActivityTitle(window->title);
+ }
+ 
+@@ -165,11 +204,17 @@ endfunction:
+ 
+ void Android_MinimizeWindow(SDL_VideoDevice *_this, SDL_Window *window)
+ {
++    if (window->flags & SDL_WINDOW_EXTERNAL) {
++        return;
++    }
+     Android_JNI_MinimizeWindow();
+ }
+ 
+ void Android_SetWindowResizable(SDL_VideoDevice *_this, SDL_Window *window, bool resizable)
+ {
++    if (window->flags & SDL_WINDOW_EXTERNAL) {
++        return;
++    }
+     // Set orientation
+     Android_JNI_SetOrientation(window->w, window->h, window->flags & SDL_WINDOW_RESIZABLE, SDL_GetHint(SDL_HINT_ORIENTATIONS));
+ }
+@@ -196,6 +241,12 @@ void Android_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window)
+             SDL_free(window->internal);
+             window->internal = NULL;
+         }
++    } else if ((window->flags & SDL_WINDOW_EXTERNAL) && window->internal) {
++        if (window->internal->native_window) {
++            ANativeWindow_release(window->internal->native_window);
++        }
++        SDL_free(window->internal);
++        window->internal = NULL;
+     }
+ 
+     Android_UnlockActivityMutex();

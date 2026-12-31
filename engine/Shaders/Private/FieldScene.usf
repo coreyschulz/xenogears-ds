@@ -1,0 +1,107 @@
+// Draws a field frame (Weltall::FFieldSceneDraw) by the rules every frontend's scene shader shares (FieldSceneRules.ush):
+// the scenery's polygons, each corner placed by its model's matrix, and the characters' quads, already in view space.
+
+#include "/Engine/Public/Platform.ush"
+#include "/Weltall/Private/PsxVram.ush"
+#include "/Weltall/Private/TextureReplacementParameters.ush"
+#include "/Weltall/Private/TextureReplacements.ush"
+#include "/Weltall/Private/FieldSceneTypes.ush"
+
+StructuredBuffer<FFieldCorner> Corners;
+StructuredBuffer<FFieldCorner> DynamicCorners;
+StructuredBuffer<uint> Order;
+// Three rows per model: model space to view space, x right, y down, z ahead.
+StructuredBuffer<float4> Objects;
+// Per polygon, its corners' colors as 8-bit RGB, the first's top byte COLOR_ flags.
+StructuredBuffer<uint4> Colors;
+StructuredBuffer<FFieldPolygon> Polygons;
+StructuredBuffer<FFieldPolygon> DynamicPolygons;
+Texture2D<uint> Vram;
+// VRAM read as 4-bit and as 8-bit indices, upscaled (TextureUpscale.usf), for FILTER_UPSCALED.
+Texture2D<uint> Upscaled4;
+Texture2D<uint> Upscaled8;
+
+// The mesh's corners and polygons; the dynamic ones are numbered after them.
+uint StaticCorners;
+uint StaticPolygons;
+uint FirstVertex;
+// H times the clip units of one pixel of the original screen, across and down.
+float2 ProjectionScale;
+// Clip depth at the near plane: depth is NearPlane / view depth, 1 nearest.
+float NearPlane;
+// What gives a point of the view drawn (its x, y, z and 1) the depth it had in the tick's own, which the entries count in.
+float4 TickDepth;
+// How much farther than its entry's far edge a sprite or particle stands in this draw (negative: nearer); a model, than its
+// own depth; the scenery, than its own across its triangle's plane when SlopeMargin is set.
+float EntryMargin;
+uint SlopeMargin;
+// The world's up in view space, and for a shadow how far above its floor what is drawn there hides it (0: nothing does): a
+// character's shadow's, then a gear's broad one's.
+float3 FloorUp;
+float2 ShadowHeights;
+uint DrawPass;
+// The scenery's filter and the characters'.
+uint Filter;
+uint SpriteFilter;
+// A blend mode's share of the new pixel (0.25 for B + F / 4) and the alpha averaging uses.
+float ColorScale;
+float OutputAlpha;
+
+#define FIELD_SCENE_VERTEX 1
+#define FIELD_SCENE_PIXEL 1
+#include "/Weltall/Private/FieldSceneRules.ush"
+
+void MainVS(
+	uint VertexId : SV_VertexID,
+	out float4 OutPosition : SV_POSITION,
+	out float2 OutTexCoord : TEXCOORD0,
+	out float3 OutColor : COLOR0,
+	nointerpolation out uint4 OutPolygon : TEXCOORD1,
+	nointerpolation out uint OutColorFlags : TEXCOORD2)
+{
+	PlaceFieldSceneCorner(VertexId, OutPosition, OutTexCoord, OutColor, OutPolygon, OutColorFlags);
+}
+
+#if DEPTH_ONLY
+// The depth of polygons without a hole: with nothing to read and no pixel left out, a GPU need not shade them to have it.
+float4 MainPS() : SV_Target0
+{
+	return 0.0;
+}
+#else
+// A draw that writes neither depth nor stencil is tested before its pixels are shaded (EARLY_TESTS): the ones it leaves out
+// would otherwise keep some GPUs from it.
+#if EARLY_TESTS
+EARLYDEPTHSTENCIL
+#endif
+float4 MainPS(
+	float4 SvPosition : SV_POSITION,
+	float2 TexCoord : TEXCOORD0,
+	float3 Color : COLOR0,
+	nointerpolation uint4 Polygon : TEXCOORD1,
+	nointerpolation uint ColorFlags : TEXCOORD2
+#if PER_SAMPLE_TEXELS
+	, uint Covered : SV_Coverage, out uint Coverage : SV_Coverage
+#endif
+	) : SV_Target0
+{
+#if !PER_SAMPLE_TEXELS
+	const uint Covered = 1;
+	uint Coverage;
+#endif
+	return ShadeFieldScenePixel(TexCoord, Color, Polygon, ColorFlags, Covered, Coverage);
+}
+#endif
+
+#include "/Weltall/Private/SceneResolveRules.ush"
+
+Texture2D<float4> Scene;
+// Where the area starts in the output, and how many scene pixels across each output pixel averages.
+int2 AreaOrigin;
+int Factor;
+
+// Brings the drawn scene into the output.
+float4 ResolvePS(float4 SvPosition : SV_POSITION) : SV_Target0
+{
+	return float4(AverageScenePixels(Scene, (int2(SvPosition.xy) - AreaOrigin) * Factor, Factor), 1.0);
+}

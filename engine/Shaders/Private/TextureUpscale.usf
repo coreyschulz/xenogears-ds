@@ -1,0 +1,20 @@
+// The texture upscaler's doubling by the rules every frontend's shader of it shares (TextureUpscaleRules.ush), drawn over a
+// rectangle of the doubled image, the first doubling from VRAM's units, the second from the first's texels.
+
+#include "/Engine/Public/Platform.ush"
+
+// VRAM's units and each unit's edge flags.
+Texture2D<uint> Vram;
+Texture2D<uint> VramEdges;
+// The first doubling's texels, which the second doubles.
+Texture2D<uint> Doubled;
+// 4 or 2 texels a unit, and how many times finer than VRAM's reading the image doubled here is (1 or 2).
+uint TexelsPerUnit;
+uint Scale;
+
+#include "/Weltall/Private/TextureUpscaleRules.ush"
+
+uint DoublePS(float4 SvPosition : SV_POSITION) : SV_Target0
+{
+	return DoubledIndex(int2(SvPosition.xy));
+}

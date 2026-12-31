@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="black">#FF000000</color>
+
+	<style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+		<item name="android:windowBackground">@color/black</item>
+		<item name="android:statusBarColor">@color/black</item>
+		<item name="android:navigationBarColor">@color/black</item>
+		<item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+		<!-- The system would lay this over whichever view has the focus while a gamepad is used: over the whole game. -->
+		<item name="android:selectableItemBackground">@android:color/transparent</item>
+	</style>
+
+	<style name="SecondDisplay" parent="Game">
+		<item name="android:windowIsFloating">false</item>
+		<item name="android:windowAnimationStyle">@null</item>
+	</style>
+</resources>

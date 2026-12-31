@@ -1,0 +1,27 @@
+// The movie upscaler's steps as pixel shaders (MovieUpscaleRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+
+// The picture as decoded: luma, and Cb and Cr at half size.
+Texture2D<int> Luma;
+Texture2D<int4> Chroma;
+// The image a step reads, its size, and for the steps that need them the luma's blurred edge strength or the
+// noise floor that tells no direction.
+Texture2D<int4> Image;
+Texture2D<int> Strength;
+int2 ImageSize;
+int NoiseFloor;
+// How far a chroma sample may lie from its pixels' colour by its quantization alone.
+int ChromaNoise;
+// The blur's direction: (1, 0) across, (0, 1) down.
+int2 Direction;
+// The display step: the game screen's rectangle in the target (x, y, width, height), the screen's size in its own
+// pixels, and the picture's shown part on it (x, y, width, height).
+int4 DisplayRect;
+int2 ScreenSize;
+int4 Placement;
+// The undub's subtitle at the picture's size, clear when there is none.
+Texture2D<float4> Subtitle;
+SamplerState SubtitleSampler;
+
+#include "MovieUpscaleRules.ush"

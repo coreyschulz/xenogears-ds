@@ -1,0 +1,42 @@
+# The game's discs and anything made from them never go into this repository
+*.bin
+*.img
+*.mdf
+*.mds
+*.cue
+*.ccd
+*.sub
+*.chd
+*.iso
+/Games/
+/engine/Games
+/engine/Assets
+/engine/Mods
+/engine/out/
+
+# The player's files copied from a device (android/README.md): saves, logs, the sign-in
+/files/
+/android/files/
+
+# Build output
+/build/
+/build-tests/
+/out/
+.gradle/
+/android/build/
+/android/app/build/
+/android/app/.cxx/
+/android/local.properties
+*.apk
+*.aab
+
+# The key an own release is signed with
+/android/keystore.properties
+*.jks
+*.keystore
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+__pycache__/

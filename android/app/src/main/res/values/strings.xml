@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="app_name" translatable="false">Xenogears DS</string>
+
+	<!-- The page before the game has its discs, in letters of the app's own: only those of res/raw/letters.txt. -->
+	<string name="setup_needed">The game plays from images of your own discs, which stay where they are. Choose the folder they are in: BIN with CUE, CHD, ISO, IMG or MDF, of the USA or the Japanese release.</string>
+	<string name="setup_choose">Choose folder</string>
+	<string name="setup_look">Look again</string>
+	<string name="setup_exit">Exit</string>
+	<string name="setup_looking">Looking through “%1$s”…</string>
+	<string name="setup_looking_first">Looking through the folder…</string>
+	<string name="setup_nothing">No disc of the game is in “%1$s”.</string>
+	<string name="setup_too_much">Only a part of “%1$s” was looked through, as it holds so much. Choose the folder in it that has your discs.</string>
+	<string name="setup_unreadable">“%1$s” cannot be read now. If it is on a card, put the card in and look again. Otherwise choose the folder again.</string>
+	<string name="getting_ready">Getting ready…</string>
+	<string name="second_waits">Choose your discs on the other screen.</string>
+
+	<string name="back_again">Press Back again to leave the game.</string>
+	<string name="no_picker">This device has no page to choose a folder with.</string>
+</resources>

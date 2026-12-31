@@ -1,0 +1,22 @@
+// Draws one control of the touch pad over the display (TouchControlRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+
+// The control's centre and radius, in the target's pixels.
+float2 Centre;
+float Radius;
+// 0 the cross; 1-4 Triangle, Circle, Cross, Square; 5-8 L1, L2, R1, R2; 9 Select; 10 Start; 11 the stick.
+uint Kind;
+// For the cross, the directions held (1 up, 2 right, 4 down, 8 left); for a button or the stick, 1 while held.
+uint Held;
+// The stick's knob: where it is pushed and its own radius, in the stick's radii.
+float2 Knob;
+float KnobRadius;
+float Opacity;
+
+#include "TouchControlRules.ush"
+
+float4 MainPS(float4 SvPosition : SV_POSITION) : SV_Target0
+{
+	return ShadeTouchControl(SvPosition.xy);
+}

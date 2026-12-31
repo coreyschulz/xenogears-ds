@@ -1,0 +1,16 @@
+// The arena's demonstration: the frame before drawn under the next (BattlingTrailsRules.ush).
+
+#include "/Engine/Public/Platform.ush"
+#include "/Weltall/Private/BattlingTrailsRules.ush"
+
+Texture2D Source;
+
+float4 MainPS(float4 SvPosition : SV_POSITION) : SV_Target0
+{
+	const float3 Five = TrailChannels(Source.Load(int3(SvPosition.xy, 0)).rgb);
+	if (all(Five == 0.0))
+	{
+		discard;
+	}
+	return float4(DimmedTrail(Five), 1.0);
+}

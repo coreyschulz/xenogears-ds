@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	android:installLocation="auto">
+
+	<!-- The game is drawn with Vulkan, and played with a gamepad, or by touch where there is none. -->
+	<uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<uses-feature android:name="android.hardware.gamepad" android:required="false" />
+	<uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+	<uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+	<!-- For RetroAchievements alone, which the player turns on in the game's options. -->
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.VIBRATE" />
+
+	<application
+		android:label="@string/app_name"
+		android:icon="@mipmap/ic_launcher"
+		android:theme="@style/Game"
+		android:appCategory="game"
+		android:allowBackup="false"
+		android:hardwareAccelerated="true"
+		android:enableOnBackInvokedCallback="false">
+
+		<activity
+			android:name=".LaunchActivity"
+			android:exported="true"
+			android:theme="@android:style/Theme.NoDisplay"
+			android:taskAffinity=""
+			android:excludeFromRecents="true"
+			android:noHistory="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+
+		<!-- Every change of a device or its displays is taken as it comes (values/changes.xml): SDL runs once in a program, and made anew the game would start over. -->
+		<activity
+			android:name=".GameActivity"
+			android:exported="false"
+			android:launchMode="singleTask"
+			android:screenOrientation="userLandscape"
+			android:alwaysRetainTaskState="true"
+			android:preferMinimalPostProcessing="true"
+			android:configChanges="@integer/every_change" />
+	</application>
+</manifest>
