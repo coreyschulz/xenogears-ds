@@ -74,8 +74,8 @@ For Linux and Windows there are presets in `engine/Source/WeltallSdl/CMakePreset
 
 ## What has been tried
 
+- **An AYN Thor**, with Android 13 and the discs on its own storage: it installs, finds the discs and plays, with both screens in use. That is only the beginning of the game so far; long sessions and the battery are to be seen.
 - A Mac with two windows, and an emulated device with Android 13 and two displays.
-- **Not a real Thor yet.** How smooth it is there, its own buttons and its battery are to be seen.
 - The USA discs. The Japanese release should work, but nobody has played this port with it.
 - Nobody has played this port through to the end.
 
