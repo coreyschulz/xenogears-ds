@@ -1,4 +1,4 @@
-# The game's discs and anything made from them never go into this repository
+# The game's discs and anything made from them never go into this repository, but for the screenshots in docs
 *.bin
 *.img
 *.mdf

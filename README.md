@@ -4,7 +4,7 @@
 
 Nothing is emulated. The port is built on [Weltall](https://github.com/Roman215/Weltall), which is the game's engine written anew, and has all that Weltall has: high resolution, widescreen, a free camera, save states, texture packs and more.
 
-**You need your own discs.** Nothing of the game is in this repository or in the app.
+**You need your own discs.** Nothing of the game is in the app, and only the screenshots below are in this repository.
 
 ## The second screen
 
@@ -16,6 +16,14 @@ Nothing is emulated. The port is built on [Weltall](https://github.com/Roman215/
 | **Battle** | The party, every command as a button, the Deathblows you can finish from here, your items and Ether with what they do |
 | **Menus and shops** | The game's own, to touch. The upper screen goes on showing where you are |
 | **Movies** | Nothing, until you touch it: then a button to skip |
+
+| Walking about | Talking | World map |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/walking.jpg" width="280" alt="Lahan Village above; below, its map with the party and a button for each part of the menu"> | <img src="docs/screenshots/talking.jpg" width="280" alt="Sigurd asks a question above; below, what was said before and the two answers as buttons"> | <img src="docs/screenshots/world-map.jpg" width="280" alt="The party stands before Dazil above; below, the map of the region with a button to enter the town"> |
+| **Battle** | **Battle in Gears** | **Menus** |
+| <img src="docs/screenshots/battle.jpg" width="280" alt="Fei faces four Hobgobs above; below, the party, the enemies, the AP, the Deathblows and the attacks as buttons"> | <img src="docs/screenshots/gear-battle.jpg" width="280" alt="Weltall faces Neo Tin Robo above; below, the party's Gears, the enemies, the fuel, the Deathblows and the attacks"> | <img src="docs/screenshots/menu.jpg" width="280" alt="Lahan Village stays in view above; below, the list of items with buttons to go back, sort and confirm"> |
+
+*Both screens as the port draws them, taken on a Mac and set one above the other. A click shows one larger.*
 
 The upper screen is left with the picture: the compass, the small map, the battle's windows and the menus move down.
 
@@ -96,4 +104,4 @@ cd engine && ../build-tests/WeltallCoreTests "[SecondScreen]"
 - To build it only: the [Gradle](https://gradle.org) wrapper in `android`, Apache License 2.0, and `Catch.cmake` with `CatchAddTests.cmake` in `engine/ThirdParty/Catch2`, [BSD 3-Clause License](https://cmake.org/licensing).
 - What is new here: MIT License (`LICENSE`).
 
-*Xenogears* belongs to Square Enix. This project has nothing to do with them, and its licences cover none of the game.
+*Xenogears* belongs to Square Enix. This project has nothing to do with them, and its licences cover none of the game, the screenshots included.
