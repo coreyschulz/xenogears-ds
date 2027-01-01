@@ -40,6 +40,7 @@ namespace Weltall
 	class IMenuAssets;
 	class IMenuDeviceFiles;
 	class IMenuDiscFolder;
+	class IMenuSaveFolder;
 	class IMenuTyping;
 	class IMenuUpdates;
 	class FVram;
@@ -152,6 +153,8 @@ namespace Weltall
 		virtual IMenuDeviceFiles* DeviceFiles() const { return nullptr; }
 		/** The computer's folder dialog for the disc folder, on the Saves page; none where the game has no such page row. */
 		virtual IMenuDiscFolder* DiscFolder() const { return nullptr; }
+		/** The folder the player's saves are kept in step with; none: the Saves page has no rows of it. */
+		virtual IMenuSaveFolder* SaveFolder() const { return nullptr; }
 		/** Whether a newer version is out, on the Display page; none where the game cannot ask. */
 		virtual IMenuUpdates* Updates() const { return nullptr; }
 		/** The game's achievements at RetroAchievements, on a page of their own; none where the game cannot ask for them. */

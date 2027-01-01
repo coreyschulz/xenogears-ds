@@ -22,7 +22,7 @@ namespace Weltall
 		/** The rows the Saves page may have; those it has are SavesRows, the first two always at their numbers. */
 		namespace SavesRow
 		{
-			enum : int32 { Import, Export, DiscFolder, DeviceHeading, AddDiscs, AddDiscFolder, BackUp, Restore, SaveLog };
+			enum : int32 { Import, Export, DiscFolder, Conflict, SaveFolder, SyncNow, StopSync, DeviceHeading, AddDiscs, AddDiscFolder, BackUp, Restore, SaveLog };
 		}
 
 		/** The Saves page's row of a transfer; none for the Modding page's. */
@@ -76,11 +76,16 @@ namespace Weltall
 			return Text;
 		}
 
-		std::string SaveNumber(const FOriginalSave& Save)
+		std::string NumberInCard(int32 Slot)
 		{
 			char Text[16];
-			std::snprintf(Text, sizeof Text, "No.%02d", Save.CardSlot() + 1);
+			std::snprintf(Text, sizeof Text, "No.%02d", Slot + 1);
 			return Text;
+		}
+
+		std::string SaveNumber(const FOriginalSave& Save)
+		{
+			return NumberInCard(Save.CardSlot());
 		}
 
 		std::string SaveCount(int32 Count)
@@ -177,13 +182,18 @@ namespace Weltall
 		}
 	}
 
-	FMenuSavePages::FMenuSavePages(FSaveStore& InSaves, const FMenuResources& InResources, IMenuDeviceFiles* InFiles, IMenuDiscFolder* InDiscFolder)
-		: Saves(InSaves), Resources(InResources), Files(InFiles), DiscFolder(InDiscFolder)
+	FMenuSavePages::FMenuSavePages(FSaveStore& InSaves, const FMenuResources& InResources, IMenuDeviceFiles* InFiles, IMenuDiscFolder* InDiscFolder,
+		IMenuSaveFolder* InSaveFolder)
+		: Saves(InSaves), Resources(InResources), Files(InFiles), DiscFolder(InDiscFolder), SaveFolder(InSaveFolder)
 	{
 		if (DiscFolder != nullptr)
 		{
 			ShownDiscFolder = DiscFolder->Folder();
 			bShownChoosing = DiscFolder->IsChoosing();
+		}
+		if (SaveFolder != nullptr)
+		{
+			ShownSaveFolder = SaveFolder->Status();
 		}
 	}
 
@@ -207,6 +217,18 @@ namespace Weltall
 		if (DiscFolder != nullptr)
 		{
 			Rows.push_back(SavesRow::DiscFolder);
+		}
+		if (SaveFolder != nullptr)
+		{
+			if (!ShownSaveFolder.Conflicts.empty())
+			{
+				Rows.push_back(SavesRow::Conflict);
+			}
+			Rows.push_back(SavesRow::SaveFolder);
+			if (ShownSaveFolder.State != ESaveFolderState::None)
+			{
+				Rows.insert(Rows.end(), {SavesRow::SyncNow, SavesRow::StopSync});
+			}
 		}
 		if (Files != nullptr)
 		{
@@ -245,6 +267,11 @@ namespace Weltall
 		}
 		case SavesRow::DiscFolder:
 			return DiscFolderRow();
+		case SavesRow::Conflict:
+		case SavesRow::SaveFolder:
+		case SavesRow::SyncNow:
+		case SavesRow::StopSync:
+			return SaveFolderRowOf(Kind);
 		case SavesRow::DeviceHeading:
 		{
 			FSettingsRow Heading;
@@ -340,6 +367,16 @@ namespace Weltall
 
 	bool FMenuSavePages::Step(int32 Row, int32 Direction)
 	{
+		if (Shown == ESavesPage::Saves)
+		{
+			const std::vector<int32> Here = SavesRows();
+			if (Row >= 0 && Row < static_cast<int32>(Here.size()) && Here[static_cast<std::size_t>(Row)] == SavesRow::Conflict)
+			{
+				bKeepFolders = !bKeepFolders;
+				bConflictAsked = false;
+				return true;
+			}
+		}
 		int32* Store = nullptr;
 		if (Shown == ESavesPage::Saves && Row == SavesRow::Export)
 		{
@@ -383,6 +420,21 @@ namespace Weltall
 				return Export();
 			case SavesRow::DiscFolder:
 				return DiscFolder->Choose();
+			case SavesRow::Conflict:
+				if (!bConflictAsked)
+				{
+					bConflictAsked = true;
+					return true;
+				}
+				bConflictAsked = false;
+				SaveFolder->Resolve(ShownSaveFolder.Conflicts.front().Slot, bKeepFolders);
+				return true;
+			case SavesRow::SaveFolder:
+				return SaveFolder->Choose();
+			case SavesRow::SyncNow:
+				return SaveFolder->Sync();
+			case SavesRow::StopSync:
+				return SaveFolder->Stop();
 			case SavesRow::AddDiscs:
 				return StartTransfer(EDeviceTransfer::Discs);
 			case SavesRow::AddDiscFolder:
@@ -448,6 +500,18 @@ namespace Weltall
 			{
 				return RowDeeds(false, false, Kind == SavesRow::DiscFolder && DiscFolder->CanChoose() && !DiscFolder->IsChoosing());
 			}
+			switch (Kind)
+			{
+			case SavesRow::Conflict:
+				return RowDeeds(true, true, true);
+			case SavesRow::SaveFolder:
+				return RowDeeds(false, false, !ShownSaveFolder.bChoosing);
+			case SavesRow::SyncNow:
+			case SavesRow::StopSync:
+				return RowDeeds(false, false, true);
+			default:
+				break;
+			}
 			// Through the device's picker one transfer goes at a time.
 			const bool bExport = Kind == SavesRow::Export;
 			return RowDeeds(bExport, bExport, Files == nullptr || !Files->Status().Running());
@@ -465,6 +529,7 @@ namespace Weltall
 		ToldRow = -1;
 		bReplaceAsked = false;
 		bRestoreAsked = false;
+		bConflictAsked = false;
 		switch (Shown)
 		{
 		case ESavesPage::Saves:
@@ -487,6 +552,7 @@ namespace Weltall
 		ToldRow = -1;
 		bReplaceAsked = false;
 		bRestoreAsked = false;
+		bConflictAsked = false;
 	}
 
 	bool FMenuSavePages::Refresh()
@@ -499,6 +565,21 @@ namespace Weltall
 			bFolderChanged = Folder != ShownDiscFolder || bChoosing != bShownChoosing;
 			ShownDiscFolder = std::move(Folder);
 			bShownChoosing = bChoosing;
+		}
+		if (SaveFolder != nullptr)
+		{
+			if (FSaveFolderStatus Now = SaveFolder->Status(); Now.Revision != ShownSaveFolder.Revision)
+			{
+				const int32 Was = ShownSaveFolder.Conflicts.empty() ? -1 : ShownSaveFolder.Conflicts.front().Slot;
+				if ((Now.Conflicts.empty() ? -1 : Now.Conflicts.front().Slot) != Was)
+				{
+					// What was asked was of another save.
+					bConflictAsked = false;
+					bKeepFolders = false;
+				}
+				ShownSaveFolder = std::move(Now);
+				bFolderChanged = true;
+			}
 		}
 		if (Files == nullptr)
 		{
@@ -689,6 +770,16 @@ namespace Weltall
 		return Line;
 	}
 
+	void FMenuSavePages::ShowFolder(FSettingsRow& Row, const std::string& Shown)
+	{
+		// The font has no backslash: Windows' folders are shown with the slashes its paths also take.
+		const std::filesystem::path Folder(std::u8string(Shown.begin(), Shown.end()));
+		const std::filesystem::path Name = Folder.has_filename() ? Folder.filename() : Folder.parent_path().filename();
+		const std::string Whole = FFileBrowser::DisplayName(std::filesystem::path(Folder.generic_u8string()));
+		Row.Value = OptionsText::Shorten(Name.empty() ? Whole : FFileBrowser::DisplayName(Name), ValueLetters);
+		Row.Help = OptionsText::BreakName(Whole);
+	}
+
 	FSettingsRow FMenuSavePages::DiscFolderRow() const
 	{
 		FSettingsRow Row = RowOfWords(Text::DiscFolder, std::string(Text::NoDiscFolder));
@@ -696,14 +787,9 @@ namespace Weltall
 		{
 			Row.Help = OptionsText::Fill(Text::OnlyDiscFolder);
 		}
-		const std::filesystem::path Folder(std::u8string(ShownDiscFolder.begin(), ShownDiscFolder.end()));
 		if (!ShownDiscFolder.empty())
 		{
-			// The font has no backslash: Windows' folders are shown with the slashes its paths also take.
-			const std::filesystem::path Name = Folder.has_filename() ? Folder.filename() : Folder.parent_path().filename();
-			const std::string Whole = FFileBrowser::DisplayName(std::filesystem::path(Folder.generic_u8string()));
-			Row.Value = OptionsText::Shorten(Name.empty() ? Whole : FFileBrowser::DisplayName(Name), ValueLetters);
-			Row.Help = OptionsText::BreakName(Whole);
+			ShowFolder(Row, ShownDiscFolder);
 		}
 		if (!DiscFolder->CanChoose())
 		{
@@ -714,6 +800,68 @@ namespace Weltall
 			Row.Help = OptionsText::Fill(Text::ChoosingDiscFolder);
 		}
 		return Row;
+	}
+
+	FSettingsRow FMenuSavePages::SaveFolderRowOf(int32 Kind) const
+	{
+		switch (Kind)
+		{
+		case SavesRow::Conflict:
+		{
+			const FSaveConflict& Conflict = ShownSaveFolder.Conflicts.front();
+			const std::string Card = CardName(Conflict.Slot / FSaveStore::SlotsPerStore);
+			const std::string Number = NumberInCard(Conflict.Slot % FSaveStore::SlotsPerStore);
+			FSettingsRow Row;
+			Row.Label = std::string(Text::Conflict.Label);
+			Row.Value = std::string(bKeepFolders ? Text::KeepFolders : Text::KeepDevices);
+			Row.Help = bConflictAsked ? OptionsText::Fill(Text::ConflictAsked, {Card, Number})
+				: OptionsText::Fill(Text::Conflict.Help, {Card, Number, PlayTime(Conflict.HerePlayTime), PlayTime(Conflict.FolderPlayTime)});
+			return Row;
+		}
+		case SavesRow::SaveFolder:
+		{
+			FSettingsRow Row = RowOfWords(Text::SaveFolder, std::string(Text::NoDiscFolder));
+			if (!ShownSaveFolder.Folder.empty())
+			{
+				ShowFolder(Row, ShownSaveFolder.Folder);
+			}
+			if (ShownSaveFolder.bChoosing)
+			{
+				Row.Help = OptionsText::Fill(Text::ChoosingDiscFolder);
+			}
+			return Row;
+		}
+		case SavesRow::SyncNow:
+		{
+			FSettingsRow Row = RowOfWords(Text::SyncNow, std::string(Text::NotSynced));
+			switch (ShownSaveFolder.State)
+			{
+			case ESaveFolderState::None:
+				break;
+			case ESaveFolderState::Syncing:
+				Row.Value = std::string(Text::Syncing);
+				break;
+			case ESaveFolderState::Synced:
+				if (ShownSaveFolder.Conflicts.empty())
+				{
+					Row.Value = std::string(Text::Synced);
+				}
+				break;
+			case ESaveFolderState::Unreachable:
+				Row.Help = OptionsText::Fill(Text::FolderUnreachable);
+				break;
+			case ESaveFolderState::Unwritable:
+				Row.Help = OptionsText::Fill(Text::FolderUnwritable);
+				break;
+			case ESaveFolderState::Damaged:
+				Row.Help = OptionsText::Fill(Text::FolderDamaged);
+				break;
+			}
+			return Row;
+		}
+		default:
+			return RowOfWords(Text::StopSync);
+		}
 	}
 
 	void FMenuSavePages::Tell(int32 Row, std::array<std::string, 3> Lines)

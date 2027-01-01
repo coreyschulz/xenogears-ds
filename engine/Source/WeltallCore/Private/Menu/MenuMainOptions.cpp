@@ -347,7 +347,8 @@ namespace Weltall
 		}
 		if (Services.Saves != nullptr)
 		{
-			OptionsState.SavePages = std::make_unique<FMenuSavePages>(*Services.Saves, Resources, Services.Settings->DeviceFiles(), Services.Settings->DiscFolder());
+			OptionsState.SavePages = std::make_unique<FMenuSavePages>(*Services.Saves, Resources, Services.Settings->DeviceFiles(), Services.Settings->DiscFolder(),
+				Services.Settings->SaveFolder());
 		}
 		if (Services.Keys != nullptr)
 		{

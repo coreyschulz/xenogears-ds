@@ -17,6 +17,7 @@ namespace Weltall
 	class IMenuAssets;
 	class IMenuDeviceFiles;
 	class IMenuDiscFolder;
+	class IMenuSaveFolder;
 	class IMenuUpdates;
 	struct FPlayerSettings;
 	class FPsxExecutable;
@@ -39,6 +40,9 @@ namespace Weltall
 		/** The menu running now, whose frames the display draws; null when none is. */
 		const FMenuProgram* Running() const { return Current; }
 
+		/** The player has the cards before them in it: it took the saves as they were, and would not see one that came since. */
+		WELTALLCORE_API bool ShowsCards() const;
+
 		/**
 		 * Told the player's settings as the options screen closes, to keep them for the next session (the session
 		 * takes each change at once). None: the menus offer no options screen, the original's Sound in its place.
@@ -55,6 +59,8 @@ namespace Weltall
 		void SetDeviceFiles(IMenuDeviceFiles* InFiles) { DeviceFiles = InFiles; }
 		/** The computer's folder dialog for the disc folder, a row of the Saves page; none: no such row. It must outlive the menus. */
 		void SetDiscFolder(IMenuDiscFolder* InDiscFolder) { DiscFolder = InDiscFolder; }
+		/** The folder the player's saves are kept in step with, rows of the Saves page; none: no such rows. It must outlive the menus. */
+		void SetSaveFolder(IMenuSaveFolder* InSaveFolder) { SaveFolder = InSaveFolder; }
 		/** Whether a newer version is out, for the Display page and the title; none: no rows for it. It must outlive the menus. */
 		void SetUpdates(IMenuUpdates* InUpdates) { NewerVersions = InUpdates; }
 		IMenuUpdates* Updates() const { return NewerVersions; }
@@ -115,6 +121,7 @@ namespace Weltall
 		IMenuAssets* Assets = nullptr;
 		IMenuDeviceFiles* DeviceFiles = nullptr;
 		IMenuDiscFolder* DiscFolder = nullptr;
+		IMenuSaveFolder* SaveFolder = nullptr;
 		IMenuUpdates* NewerVersions = nullptr;
 		IMenuAchievements* Achievements = nullptr;
 		IMenuTyping* Typing = nullptr;

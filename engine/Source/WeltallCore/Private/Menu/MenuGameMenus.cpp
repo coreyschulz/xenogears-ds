@@ -34,6 +34,7 @@ namespace Weltall
 		IMenuAssets* Assets() const override { return Owner.Assets; }
 		IMenuDeviceFiles* DeviceFiles() const override { return Owner.DeviceFiles; }
 		IMenuDiscFolder* DiscFolder() const override { return Owner.DiscFolder; }
+		IMenuSaveFolder* SaveFolder() const override { return Owner.SaveFolder; }
 		IMenuUpdates* Updates() const override { return Owner.Updates(); }
 		IMenuAchievements* Achievements() const override { return Owner.Achievements; }
 		FMenuMods Mods() const override
@@ -65,6 +66,11 @@ namespace Weltall
 		FMenuGameMenus& Owner;
 		FGameSession& Session;
 	};
+
+	bool FMenuGameMenus::ShowsCards() const
+	{
+		return Current != nullptr && Current->Snapshot().Stores.bHeld;
+	}
 
 	/** One menu the field runs inside itself, a vertical blank a frame. */
 	class FMenuGameProgram final : public IGameProgram

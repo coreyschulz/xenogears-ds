@@ -45,6 +45,7 @@ namespace Weltall
 		Menus.SetKeys(Services.Keys);
 		Menus.SetAssets(Services.Assets);
 		Menus.SetDiscFolder(Services.DiscFolder);
+		Menus.SetSaveFolder(Services.SaveFolder);
 		Menus.SetUpdates(Services.Updates);
 		Menus.SetAchievements(Services.Achievements, Services.Typing);
 		Menus.SetMods([Mods]() { return Mods->MenuMods(); });

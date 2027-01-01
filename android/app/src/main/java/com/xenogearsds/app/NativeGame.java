@@ -3,7 +3,7 @@ package com.xenogearsds.app;
 import android.view.Surface;
 
 /**
- * What the activity tells the game, on the main thread but for folderChosen, giveFile, transferTold and linkPack, which any may
+ * What the activity tells the game, on the main thread but for folderChosen, saveFolderChosen, giveFile, transferTold and linkPack, which any may
  * call. The game's side is engine/Source/WeltallSdl/Kit/AndroidHost.cpp and src/main/cpp/GivenDiscs.cpp; what the game asks of the
  * activity are methods of GameActivity.
  */
@@ -35,6 +35,9 @@ final class NativeGame {
 
 	/** The folder that stands for the one the player chose, in UTF-8; empty where they chose none. */
 	static native void folderChosen(byte[] folder);
+
+	/** The player chose the folder their saves are kept in step with, or closed the picker; the game asks which (GameActivity.saveFolder). */
+	static native void saveFolderChosen();
 
 	/** An open file, the game's from now on, that the empty file at path (UTF-8) stands for. */
 	static native void giveFile(byte[] path, int descriptor);

@@ -4,6 +4,9 @@
 
 #if defined(SDL_PLATFORM_ANDROID)
 #include "Host/DeviceFiles.h"
+#include "Host/SaveFolder.h"
+
+#include <functional>
 
 namespace Weltall::Sdl
 {
@@ -14,8 +17,8 @@ namespace Weltall::Sdl
 	class FAndroidFiles final : private IFilePicker
 	{
 	public:
-		/** Title is the program's, which the files written are called by. */
-		FAndroidFiles(FDeviceFiles::FFolders Folders, const char* Title);
+		/** Title is the program's, which the files written are called by. InRestored is told, on another thread, that a backup's saves are in their places. */
+		FAndroidFiles(FDeviceFiles::FFolders Folders, const char* Title, std::function<void()> InRestored);
 		/** The activity tells nothing any more. */
 		~FAndroidFiles() override;
 		FAndroidFiles(const FAndroidFiles&) = delete;
@@ -28,7 +31,33 @@ namespace Weltall::Sdl
 		TResult<std::unique_ptr<IByteSource>> Read(const std::string& Address) override { return OpenPickedFile(Address); }
 		void Keep(const std::vector<std::string>& Addresses) override;
 
+		const std::function<void()> Restored;
 		FDeviceFiles Files;
+	};
+
+	/** The player's save folder through Android's storage, kept in step with the saves here (SaveFolder.java). */
+	class FAndroidSaveFolder final : private ISaveFolderStorage
+	{
+	public:
+		FAndroidSaveFolder();
+		/** The activity tells nothing any more. */
+		~FAndroidSaveFolder() override;
+		FAndroidSaveFolder(const FAndroidSaveFolder&) = delete;
+		FAndroidSaveFolder& operator=(const FAndroidSaveFolder&) = delete;
+
+		FSaveFolderSync& Sync() { return Synced; }
+
+	private:
+		void Choose() override;
+		void Forget() override;
+		std::string Id() override;
+		std::string Place() override;
+		TResult<std::vector<std::string>> List() override;
+		TResult<std::vector<uint8>> Read(const std::string& Path) override;
+		std::optional<FError> Write(const std::string& Path, std::span<const uint8> Bytes) override;
+		std::optional<FError> Remove(const std::string& Path) override;
+
+		FSaveFolderSync Synced;
 	};
 }
 #endif

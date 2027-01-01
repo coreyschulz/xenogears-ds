@@ -646,6 +646,30 @@ namespace Weltall::OptionsText
 		inline constexpr FHelp ChoosingDiscFolder = "Choose the folder in the window that opened.";
 		inline constexpr FHelp NoFolderDialog = "Put your discs in the Games folder, or set discs.folder in Settings.txt.";
 
+		/**
+		 * The folder the saves are kept in step with, where a device has the game's own out of reach: its row (its value the
+		 * folder's name, or none), then while one is chosen the rows to sync (its value how that stands) and to stop it.
+		 */
+		inline constexpr FRow SaveFolder{"Save folder", "Keeps your saves in sync with a folder that other apps can reach."};
+		inline constexpr FRow SyncNow{"Sync now", "Copies new saves from the folder, and yours to it."};
+		inline constexpr FWords Synced = "Synced";
+		inline constexpr FWords Syncing = "Syncing";
+		inline constexpr FWords NotSynced = "Not synced";
+		inline constexpr FHelp FolderUnreachable = "Couldn't reach the folder. If it was moved, choose it again.";
+		inline constexpr FHelp FolderUnwritable = "Some saves couldn't be written. Is there enough space?";
+		inline constexpr FHelp FolderDamaged = "A save in the folder is damaged. It was left alone.";
+		inline constexpr FRow StopSync{"Stop syncing", "Your saves stay here and in the folder."};
+		/** A save changed on both sides: which (a card, then a number) and the play time of each; the value is the one to keep. */
+		inline constexpr FRow Conflict{"Save conflict", "{} {}: two versions.\nDevice: {}\nFolder: {}"};
+		inline constexpr FWords KeepDevices = "Keep device";
+		inline constexpr FWords KeepFolders = "Keep folder";
+		inline constexpr FHelp ConflictAsked = "Press Confirm again to replace the other version of {} {}.";
+		/** What is told over the game: how many saves came from the folder, and what went wrong. */
+		inline constexpr FWords GotSaves = "From your save folder: {}.";
+		inline constexpr FWords ConflictNotice = "Save conflict. See Options, Saves.";
+		inline constexpr FWords UnreachableNotice = "Couldn't reach your save folder.";
+		inline constexpr FWords UnwritableNotice = "Couldn't sync all your saves.";
+
 		/** The import: the card the saves go into, the copy (its "{}" how many), and each save picked. */
 		inline constexpr FRow Into{"Copy to", "The card to copy the saves to. They keep their slot numbers."};
 		inline constexpr FRow Copy{"Copy {}", "Press Confirm to copy."};

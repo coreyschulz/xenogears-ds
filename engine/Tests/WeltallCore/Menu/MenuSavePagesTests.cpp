@@ -19,6 +19,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <tuple>
 #include <utility>
 
 using namespace Weltall;
@@ -96,6 +97,47 @@ namespace
 		}
 		bool IsChoosing() const override { return bOpen; }
 		std::string Folder() const override { return Chosen; }
+	};
+
+	/** The folder the saves are kept in step with, as the test plays it. */
+	class FFakeSaveFolder final : public IMenuSaveFolder
+	{
+	public:
+		FSaveFolderStatus Shown;
+		int32 Opened = 0;
+		int32 Synced = 0;
+		int32 Stopped = 0;
+		std::vector<std::pair<int32, bool>> Resolved;
+
+		FSaveFolderStatus Status() const override { return Shown; }
+		bool Choose() override
+		{
+			if (Shown.bChoosing)
+			{
+				return false;
+			}
+			++Opened;
+			Shown.bChoosing = true;
+			++Shown.Revision;
+			return true;
+		}
+		bool Sync() override
+		{
+			++Synced;
+			return true;
+		}
+		bool Stop() override
+		{
+			++Stopped;
+			return true;
+		}
+		bool Resolve(int32 Slot, bool bKeepFolders) override
+		{
+			Resolved.emplace_back(Slot, bKeepFolders);
+			Shown.Conflicts.erase(Shown.Conflicts.begin());
+			++Shown.Revision;
+			return true;
+		}
 	};
 
 	/** The device's file picker as the test plays it: each transfer started is recorded, its status set by the test. */
@@ -615,6 +657,102 @@ TEST_CASE("A device that reads discs from the player's folder has its row beside
 	CHECK_FALSE(Pages.Activate(-1));
 }
 
+TEST_CASE("The Saves page chooses the folder the saves are synced with, shows how that stands, and asks which of two saves stays", "[Menu][Content][SecondScreen]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	const FMesResident Resident = Testing::LoadMesResident(*Disc);
+	const auto Executable = ReadBootExecutable(*Disc);
+	REQUIRE(Executable);
+	const auto Index = FGameFileIndex::Read(*Executable);
+	REQUIRE(Index);
+	const auto Resources = FMenuResources::Load(Disc->Image(), *Index, *Executable);
+	REQUIRE(Resources);
+	FScratchFolder Scratch("WeltallSaveFolderRows");
+	FSaveStore Store(Scratch.Path / "Saves");
+
+	FFakeDeviceFiles Files;
+	FFakeDiscFolder Discs;
+	FFakeSaveFolder Folder;
+	FMenuSavePages Pages(Store, *Resources, &Files, &Discs, &Folder);
+	const auto RowOf = [&](std::string_view Label) -> FSettingsRow
+	{
+		const std::vector<FSettingsRow> Rows = Pages.Rows();
+		Testing::CheckOptionsRowsFit(Rows, Resident.Font);
+		const int32 Row = RowNamed(Rows, Label);
+		return Row >= 0 ? Rows[static_cast<std::size_t>(Row)] : FSettingsRow{};
+	};
+	const auto Confirm = [&](std::string_view Label) { return Pages.Activate(RowNamed(Pages.Rows(), Label)); };
+
+	// None chosen: the one row.
+	CHECK(Pages.Rows().size() == 8);
+	CHECK(RowOf(Text::SaveFolder.Label).Value == Text::NoDiscFolder);
+	CHECK(RowOf(Text::SaveFolder.Label).Help == OptionsText::Fill(Text::SaveFolder.Help));
+	CHECK_FALSE(Pages.Refresh());
+	REQUIRE(Confirm(Text::SaveFolder.Label));
+	CHECK(Folder.Opened == 1);
+	CHECK(Pages.Refresh());
+	CHECK(RowOf(Text::SaveFolder.Label).Help == OptionsText::Fill(Text::ChoosingDiscFolder));
+	CHECK_FALSE(Confirm(Text::SaveFolder.Label));
+
+	// Chosen: how it stands, and the rows to sync and to stop.
+	Folder.Shown.bChoosing = false;
+	Folder.Shown.Folder = "Internal storage/Xenogears";
+	Folder.Shown.State = ESaveFolderState::Syncing;
+	++Folder.Shown.Revision;
+	CHECK(Pages.Refresh());
+	CHECK(Pages.Rows().size() == 10);
+	CHECK(RowOf(Text::SaveFolder.Label).Value == "Xenogears");
+	CHECK(RowOf(Text::SaveFolder.Label).Help[0] == "Internal storage/Xenogears");
+	CHECK(RowOf(Text::SyncNow.Label).Value == Text::Syncing);
+	for (const auto& [State, Value, Help] : {std::tuple{ESaveFolderState::Synced, Text::Synced, Text::SyncNow.Help},
+			 std::tuple{ESaveFolderState::Unreachable, Text::NotSynced, Text::FolderUnreachable},
+			 std::tuple{ESaveFolderState::Unwritable, Text::NotSynced, Text::FolderUnwritable}, std::tuple{ESaveFolderState::Damaged, Text::NotSynced, Text::FolderDamaged}})
+	{
+		Folder.Shown.State = State;
+		++Folder.Shown.Revision;
+		CHECK(Pages.Refresh());
+		CHECK(RowOf(Text::SyncNow.Label).Value == Value);
+		CHECK(RowOf(Text::SyncNow.Label).Help == OptionsText::Fill(Help));
+	}
+	REQUIRE(Confirm(Text::SyncNow.Label));
+	CHECK(Folder.Synced == 1);
+	REQUIRE(Confirm(Text::StopSync.Label));
+	CHECK(Folder.Stopped == 1);
+
+	// Two saves changed on both sides, asked about one after the other, each with a second Confirm.
+	constexpr uint32 Hour = 60 * 60 * 60;
+	Folder.Shown.State = ESaveFolderState::Synced;
+	Folder.Shown.Conflicts = {{17, 2 * Hour, 3 * Hour}, {119, Hour, Hour}};
+	++Folder.Shown.Revision;
+	CHECK(Pages.Refresh());
+	CHECK(Pages.Rows().size() == 11);
+	CHECK(RowOf(Text::SyncNow.Label).Value == Text::NotSynced);
+	CHECK(RowOf(Text::Conflict.Label).Value == Text::KeepDevices);
+	CHECK(RowOf(Text::Conflict.Label).Help == OptionsText::Fill(Text::Conflict.Help, {"Card 2", "No.03", "2:00:00", "3:00:00"}));
+	REQUIRE(Confirm(Text::Conflict.Label));
+	CHECK(Pages.IsAsking());
+	CHECK(Folder.Resolved.empty());
+	CHECK(RowOf(Text::Conflict.Label).Help == OptionsText::Fill(Text::ConflictAsked, {"Card 2", "No.03"}));
+	// The other side chosen, or the row left, it is asked anew.
+	REQUIRE(Pages.Step(RowNamed(Pages.Rows(), Text::Conflict.Label), 1));
+	CHECK_FALSE(Pages.IsAsking());
+	CHECK(RowOf(Text::Conflict.Label).Value == Text::KeepFolders);
+	REQUIRE(Confirm(Text::Conflict.Label));
+	Pages.CursorMoved();
+	CHECK_FALSE(Pages.IsAsking());
+	REQUIRE(Confirm(Text::Conflict.Label));
+	REQUIRE(Confirm(Text::Conflict.Label));
+	REQUIRE(Folder.Resolved == std::vector<std::pair<int32, bool>>{{17, true}});
+	CHECK(Pages.Refresh());
+	CHECK(RowOf(Text::Conflict.Label).Value == Text::KeepDevices);
+	CHECK(RowOf(Text::Conflict.Label).Help == OptionsText::Fill(Text::Conflict.Help, {"Card 8", "No.15", "1:00:00", "1:00:00"}));
+	REQUIRE(Confirm(Text::Conflict.Label));
+	REQUIRE(Confirm(Text::Conflict.Label));
+	CHECK(Folder.Resolved.back() == std::pair<int32, bool>{119, false});
+	CHECK(Pages.Refresh());
+	CHECK(RowNamed(Pages.Rows(), Text::Conflict.Label) == -1);
+}
+
 TEST_CASE("Everything the saves pages tell is in the game's font and fits the help", "[Menu][Content]")
 {
 	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
@@ -653,6 +791,18 @@ TEST_CASE("Everything the saves pages tell is in the game's font and fits the he
 		Told.push_back({std::string(Text::DiscFolder.Label), "Xenogears 12", OptionsText::Fill(Text::DiscFolder.Help)});
 		Told.push_back({std::string(Text::DiscFolder.Label), std::string(Text::NoDiscFolder), OptionsText::Fill(Text::ChoosingDiscFolder)});
 		Told.push_back({"", "", OptionsText::Fill(Text::NoFolderDialog)});
+		Told.push_back({std::string(Text::SaveFolder.Label), "Xenogears 12", OptionsText::Fill(Text::SaveFolder.Help)});
+		for (const OptionsText::FWords& Value : {Text::Synced, Text::Syncing, Text::NotSynced})
+		{
+			Told.push_back({std::string(Text::SyncNow.Label), std::string(Value), OptionsText::Fill(Text::SyncNow.Help)});
+		}
+		Told.push_back({std::string(Text::StopSync.Label), "", OptionsText::Fill(Text::StopSync.Help)});
+		Told.push_back({std::string(Text::Conflict.Label), std::string(Text::KeepDevices), OptionsText::Fill(Text::Conflict.Help, {Card, "No.15", "99:59:59", "99:59:59"})});
+		Told.push_back({std::string(Text::Conflict.Label), std::string(Text::KeepFolders), OptionsText::Fill(Text::ConflictAsked, {Card, "No.15"})});
+		for (const OptionsText::FHelp& Lines : {Text::FolderUnreachable, Text::FolderUnwritable, Text::FolderDamaged})
+		{
+			Told.push_back({"", "", OptionsText::Fill(Lines)});
+		}
 		Testing::CheckOptionsRowsFit(Told, Font);
 	});
 }
@@ -687,7 +837,7 @@ TEST_CASE("What can be done with a row of the saves' pages is what does somethin
 				{
 					// The saves are restored at the second Confirm, the first only asks.
 					const auto Shown = Open();
-					return Shown->Activate(Row) && (Label != Text::Restore.Label || Shown->Activate(Row));
+					return Shown->Activate(Row) && ((Label != Text::Restore.Label && Label != Text::Conflict.Label) || Shown->Activate(Row));
 				});
 		}
 	};
@@ -730,6 +880,24 @@ TEST_CASE("What can be done with a row of the saves' pages is what does somethin
 			{
 				Folder.bOpen = bOpen;
 				return std::make_unique<FMenuSavePages>(Store, *Resources, nullptr, &Folder);
+			});
+	}
+	SECTION("With a folder the saves are synced with, chosen or not, and the picker open for it or not")
+	{
+		const bool bChosen = GENERATE(false, true);
+		const bool bOpen = GENERATE(false, true);
+		FFakeSaveFolder Synced;
+		Check([&]
+			{
+				Synced.Shown = {};
+				Synced.Shown.bChoosing = bOpen;
+				if (bChosen)
+				{
+					Synced.Shown.State = ESaveFolderState::Synced;
+					Synced.Shown.Folder = "Sync";
+					Synced.Shown.Conflicts = {{1, 60, 120}};
+				}
+				return std::make_unique<FMenuSavePages>(Store, *Resources, &Files, &Folder, &Synced);
 			});
 	}
 }
