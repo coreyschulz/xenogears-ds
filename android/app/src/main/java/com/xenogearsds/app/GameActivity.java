@@ -62,6 +62,7 @@ public final class GameActivity extends SDLActivity implements PadInput.Windows,
 	private DisplayManager displays;
 	private DiscFolder discs;
 	private FileTransfers transfers;
+	private SaveFolder saves;
 	private SetupPage setup;
 	private QuietPage waiting;
 	private Notice notice;
@@ -149,6 +150,7 @@ public final class GameActivity extends SDLActivity implements PadInput.Windows,
 		// The game waits for them on its own thread, so that this page can be seen meanwhile.
 		discs.giveAgain();
 		transfers = new FileTransfers(this, saved);
+		saves = new SaveFolder(this);
 		secondWanted = getPreferences(MODE_PRIVATE).getBoolean(SECOND_SHOWN, true);
 		displays = getSystemService(DisplayManager.class);
 		displays.registerDisplayListener(displayListener, handler);
@@ -464,6 +466,9 @@ public final class GameActivity extends SDLActivity implements PadInput.Windows,
 		if (transfers != null && transfers.answered(request, answer)) {
 			return;
 		}
+		if (saves != null && saves.answered(request, answer, discs, NativeGame::saveFolderChosen)) {
+			return;
+		}
 		super.onActivityResult(request, result, answer);
 	}
 
@@ -522,6 +527,49 @@ public final class GameActivity extends SDLActivity implements PadInput.Windows,
 	/** Called by the game: the addresses, one in a line, of the files picked that it reads again another time. */
 	public void keepPicked(byte[] addresses) {
 		transfers.keepOnly(new HashSet<>(Arrays.asList(new String(addresses, StandardCharsets.UTF_8).split("\n"))));
+	}
+
+	// ---- The folder the saves are kept in step with
+
+	/** Called by the game: what tells the folder from any other, and in the next line where the player finds it, in UTF-8; empty while there is none. */
+	public byte[] saveFolder() {
+		return saves.describe().getBytes(StandardCharsets.UTF_8);
+	}
+
+	/** Called by the game, for its own options: the player is to choose it. */
+	public void chooseSaveFolder() {
+		handler.post(() -> {
+			if (!saves.choose()) {
+				notice.tell(getString(R.string.no_picker), 2 * LEAVE_MILLISECONDS);
+				NativeGame.saveFolderChosen();
+			}
+		});
+	}
+
+	/** Called by the game: the player gave it up. */
+	public void forgetSaveFolder() {
+		saves.forget();
+	}
+
+	/** Called by the game, from a thread it has for this, as the three below: the paths of the files in it, one in a line; null where it cannot be looked through. */
+	public byte[] listSaveFolder() {
+		String files = saves.list();
+		return files != null ? files.getBytes(StandardCharsets.UTF_8) : null;
+	}
+
+	/** Called by the game: what the file at a path in it holds, or null. */
+	public byte[] readSaveFolder(byte[] path) {
+		return saves.read(new String(path, StandardCharsets.UTF_8));
+	}
+
+	/** Called by the game: whether the file could be written. */
+	public boolean writeSaveFolder(byte[] path, byte[] bytes) {
+		return saves.write(new String(path, StandardCharsets.UTF_8), bytes);
+	}
+
+	/** Called by the game: whether the file could be removed. */
+	public boolean removeSaveFolder(byte[] path) {
+		return saves.remove(new String(path, StandardCharsets.UTF_8));
 	}
 
 	// ---- Buttons

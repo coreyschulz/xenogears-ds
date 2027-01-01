@@ -26,6 +26,7 @@ The port uses the core, `Source/WeltallCore`, and the SDL frontend, `Source/Welt
 | `…/Battle/BattlePanelFigures`, `BattleTouch`, `BattlePendingTouch`, `BattleOffer` | What a battle shows and asks, copied for a page to draw, and the choices a finger hands it |
 | `…/Display/ListLight` | A menu's or a battle's drawing dimmed as a whole, as the pages are |
 | `…/Host/DeviceFiles`, `…/Foundation/GivenFiles` | Files that a device hands over through its own file picker: discs, saves, mods |
+| `…/Host/SaveFolder`, `…/Menu/MenuSaveFolder.h` | The saves kept in sync with a folder of the player's, on a device that has the game's own out of reach |
 | `Source/WeltallSdl/Kit/Gpu/SecondWindow` | The second display, or on a computer the second window |
 | `Source/WeltallSdl/Kit/AndroidHost`, `WebFetchAndroid.cpp`, `Private/App/AndroidFiles` | The native side of the app in `../android` |
 | `Source/WeltallSdl/Kit/Patches` | SDL for Android has one window; the patch gives it another. CMake applies it to the SDL it downloads |
@@ -42,6 +43,7 @@ With the second screen off or not there, the game looks, sounds and plays as Wel
 - **Questions under a finger**: `Field/FieldMessages` takes an answer as it takes a button's, and `Text/MessageLog` tells what was said in which window.
 - **Settings**: the rows *Second screen* (`Menu/MenuSettingsPages.cpp`, `Menu/OptionsText.h`, all seven translations in `Menu/Languages`) and their keys (`Game/PlayerSettings.cpp`).
 - **Files**: Alcohol images, `.mdf` with `.mds` (`Media/GameLibrary.cpp`); images in a folder that a device hands over (`Media/CdImage.cpp`); the player's folder is `Xenogears DS`, so that the port and Weltall do not write into each other's saves (`Host/PlayerFolders.cpp`).
+- **The save folder**: its rows on the Saves page (`Menu/MenuSavePages`, `Menu/OptionsText.h`, the translations); `Game/SaveStore` tells when a save changed, and the File screen whether it is open (`Menu/MenuPrimitive.h`).
 - **A handheld**: its own buttons' names (`Input/ButtonGlyphs.cpp`), its gamepad in the player's hands from the start (`Host/PlayerControls`), typing with the keyboard the system shows (`Menu/MenuAchievementsPage`), and no choice where the system leaves none, such as playing on in the background (`Presentation/DisplayOptions.h`, `Media/VoiceLanguage.h`).
 - **The SDL frontend**: two windows, Android, the program's name and version. RetroAchievements is told of Weltall, as before, and beside it of this port (`Achievements/Achievements.cpp`).
 - **Faults of the engine** that were met on the way: the reverb's sum where it is louder than 32 bits hold, which came out as a crackle (`Sound/SpuReverb.cpp`); two places that looked into an empty array (`Battle/Show/BattleClutAnimation.cpp`, `Field/FieldSceneFrame.cpp`); and at the end of the game the question whether to go on without a save, which came up a few pixels small once the files had been left (`Menu/MenuMainDisc.cpp`). Weltall may want them too.

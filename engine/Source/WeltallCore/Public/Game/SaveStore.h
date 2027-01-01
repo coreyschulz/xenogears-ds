@@ -6,8 +6,10 @@
 #include "Media/DiscIdentification.h"
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace Weltall
@@ -31,6 +33,14 @@ namespace Weltall
 		static constexpr int32 SlotCount = StoreCount * SlotsPerStore;
 
 		WELTALLCORE_API explicit FSaveStore(std::filesystem::path InRoot);
+
+		const std::filesystem::path& Folder() const { return Root; }
+
+		/** Where Slot's file lies under the root, as "Card1/No01.sav". */
+		WELTALLCORE_API static std::string SlotPath(int32 Slot);
+
+		/** Told each time a save was written, copied in or removed here; none: nobody is. */
+		void SetChanged(std::function<void()> InChanged) { Changed = std::move(InChanged); }
 
 		/** The save in Slot: none when the slot is empty, an error when its file cannot be read or is damaged. */
 		WELTALLCORE_API TResult<std::optional<FOriginalSave>> Read(int32 Slot) const;
@@ -58,10 +68,12 @@ namespace Weltall
 		WELTALLCORE_API void KeepImportFolder(const std::filesystem::path& Folder);
 
 	private:
+		void TellChanged() const;
 		std::filesystem::path SlotFile(int32 Slot) const;
 		std::filesystem::path LastSavedFile() const;
 		std::filesystem::path ImportFolderFile() const;
 
 		std::filesystem::path Root;
+		std::function<void()> Changed;
 	};
 }

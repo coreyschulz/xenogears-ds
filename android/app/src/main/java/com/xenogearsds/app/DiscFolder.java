@@ -96,6 +96,7 @@ final class DiscFolder {
 	/** The provider of the device's own storage and of cards, whose names for folders are "volume:path". */
 	private static final String STORAGE = "com.android.externalstorage.documents";
 
+	private static final String KEPT = "discs";
 	private static final String TREE = "tree";
 	private static final String NAME = "name";
 	private static final String PLACE = "place";
@@ -167,7 +168,7 @@ final class DiscFolder {
 		this.game = game;
 		this.told = told;
 		resolver = game.getContentResolver();
-		kept = game.getSharedPreferences("discs", Context.MODE_PRIVATE);
+		kept = game.getSharedPreferences(KEPT, Context.MODE_PRIVATE);
 		root = new File(plain(game.getFilesDir()), "Discs");
 	}
 
@@ -193,6 +194,11 @@ final class DiscFolder {
 	/** Whether the last look ended before all of it was looked through, as there was so much. */
 	boolean isCutShort() {
 		return cutShort;
+	}
+
+	/** Whether tree is the folder the discs are in, which is to stay readable. */
+	static boolean uses(Context context, Uri tree) {
+		return tree.toString().equals(context.getSharedPreferences(KEPT, Context.MODE_PRIVATE).getString(TREE, null));
 	}
 
 	private Uri tree() {
@@ -286,7 +292,7 @@ final class DiscFolder {
 		}
 		for (UriPermission permission : resolver.getPersistedUriPermissions()) {
 			// Files picked are kept too, those of mods (FileTransfers.keepOnly).
-			if (permission.getUri().equals(before) && !tree.equals(before)) {
+			if (permission.getUri().equals(before) && !tree.equals(before) && !SaveFolder.uses(game, before)) {
 				resolver.releasePersistableUriPermission(before, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 			}
 		}
@@ -582,7 +588,7 @@ final class DiscFolder {
 		}
 	}
 
-	private String nameOf(Uri tree) {
+	String nameOf(Uri tree) {
 		String id = DocumentsContract.getTreeDocumentId(tree);
 		try (Cursor row = resolver.query(DocumentsContract.buildDocumentUriUsingTree(tree, id), new String[] {Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
 			if (row != null && row.moveToFirst() && row.getString(0) != null) {
@@ -595,7 +601,7 @@ final class DiscFolder {
 	}
 
 	/** Where the player finds the folder of that name: the storage it is on, as the system calls it, and its path there. */
-	private String placeOf(Uri tree, String name) {
+	String placeOf(Uri tree, String name) {
 		String[] id = DocumentsContract.getTreeDocumentId(tree).split(":", 2);
 		if (STORAGE.equals(tree.getAuthority()) && id.length == 2) {
 			for (StorageVolume volume : game.getSystemService(StorageManager.class).getStorageVolumes()) {

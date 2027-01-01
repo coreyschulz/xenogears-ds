@@ -102,11 +102,30 @@ Android keeps other apps out of these folders. The game's options bring files in
 | Saves, Export card | Writes a card's image |
 | Saves, Back up saves | Writes all of `Saves` to a zip; the save states are not in it |
 | Saves, Restore saves | Puts the saves of such a zip in the places they had; the other places stay as they are |
+| Saves, Save folder | Keeps `Saves` in sync with a folder the player chooses, which other apps can reach |
 | Saves, Save the log | Writes the logs of the last days to a zip |
 | Modding, Add zip file or Add folder | Copies a mod or a pack to its place. A zip of 1 GB or more is read where it lies, and has to stay there |
 | Modding, a mod in the list below | Removes it, after asking |
 
 A file the player has already is written over only when the new one is packed whole and there is room for it, and a restore puts the saves in their places only when all of them are unpacked: one that fails before that leaves what was there. Only a storage that is lost in the middle of the writing, such as a card pulled out, can spoil the file being written.
+
+### The save folder
+
+It holds what `Saves` does, in the same places (`Card1/No01.sav`, and `Japan/Card1/No01.sav` for the Japanese release), so that a sync app can share it with the `Saves` of this port or of Weltall on a computer. The game plays from its own `Saves` all the while, so a folder that is gone costs nothing but the sync.
+
+The two are compared when the game starts, when the player comes back to it, after each save and with **Sync now**. What both sides had last is noted in `Saves/.SaveFolder.txt`, and by that:
+
+| Since then | What happens |
+|---|---|
+| Changed on one side | It goes to the other |
+| Changed on both | Neither is touched; the game says so, and the Saves page asks which one stays |
+| Deleted in the game | Deleted in the folder, unless it was changed there: then it comes back |
+| Gone from the folder | Written there again. Nothing is ever deleted from `Saves` because of the folder |
+| Damaged in the folder | Left alone, and not copied |
+
+Saves that come in wait while the player has the cards open. Only the saves of the release that is played are synced.
+
+### The pickers
 
 Android may end the app while the picker is open, and starts it again for the answer. The transfer is done all the same: the Saves page tells how one of its own ended when it is next opened, and a mod is in the Modding page's list.
 
@@ -128,12 +147,13 @@ adb pull /sdcard/Android/data/com.xenogearsds.app/files
 | `PadInput` | The gamepad, from whichever window has the focus |
 | `DiscFolder` | The folder the player chose, and the app's own that stands for it |
 | `FileTransfers` | The files brought in and out through the system's pickers |
+| `SaveFolder` | The folder the player has their saves kept in sync with: its files listed, read and written |
 | `ContentFolder` | Unpacks what the game reads beside itself, after each installation |
 | `SetupPage`, `QuietPage`, `Notice` | The app's own pages, drawn by `PixelView`, `PixelCanvas` and `PixelFont` |
 | `SystemBars`, `WebFetch` | The system's bars put away, and a page of the web fetched for the game |
 | `NativeGame` | What the native side is called by; what it calls are the public methods of `GameActivity` |
 
-The native side of it is `Kit/AndroidHost.cpp`, `Kit/Gpu/SecondWindow.cpp` and `Private/App/AndroidFiles.cpp` in `engine/Source/WeltallSdl`, and `cpp/GivenDiscs.cpp` here. What becomes of a file brought in is decided in the engine's core (`Host/DeviceFiles.cpp`).
+The native side of it is `Kit/AndroidHost.cpp`, `Kit/Gpu/SecondWindow.cpp` and `Private/App/AndroidFiles.cpp` in `engine/Source/WeltallSdl`, and `cpp/GivenDiscs.cpp` here. What becomes of a file brought in is decided in the engine's core (`Host/DeviceFiles.cpp`), and which save goes where (`Host/SaveFolder.cpp`).
 
 `org/libsdl/app` is SDL's, unaltered, and must be of the very release `Kit.cmake` names: take it from that archive's `android-project` whenever SDL is updated, and see that the patch still applies.
 

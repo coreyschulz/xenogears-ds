@@ -88,3 +88,22 @@ TEST_CASE("The save store refuses slots it does not have and saves that are dama
 	}
 	CHECK_FALSE(Store.Read(16));
 }
+
+TEST_CASE("The save store tells of each save written, copied or removed, and of none that could not be", "[Game]")
+{
+	const FStoreFolder Folder("WeltallSaveStoreTells");
+	FSaveStore Store(Folder.Path);
+	CHECK(FSaveStore::SlotPath(0) == "Card1/No01.sav");
+	CHECK(FSaveStore::SlotPath(119) == "Card8/No15.sav");
+	int32 Told = 0;
+	Store.SetChanged([&] { ++Told; });
+	CHECK_FALSE(Store.Write(0, MakeSave(1)));
+	CHECK(Told == 1);
+	CHECK_FALSE(Store.Copy(1, MakeSave(2).Data()));
+	CHECK(Told == 2);
+	CHECK_FALSE(Store.Remove(0));
+	CHECK(Told == 3);
+	CHECK(Store.Write(FSaveStore::SlotCount, MakeSave(1)));
+	CHECK(Store.Remove(-1));
+	CHECK(Told == 3);
+}

@@ -10,6 +10,7 @@
 #include <jni.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <mutex>
 #include <utility>
@@ -87,21 +88,29 @@ namespace SdlKit
 				return Answer;
 			}
 
-			/** The bytes a method answers; none where it answers null. */
+			/** The bytes a method answers; nothing where it answers null. */
+			template <typename... TArguments>
+			std::optional<std::string> AnsweredBytesIfAny(TArguments... Arguments)
+			{
+				if (!IsReady())
+				{
+					return std::nullopt;
+				}
+				const jbyteArray Array = static_cast<jbyteArray>(Env->CallObjectMethod(Activity, Method, Arguments...));
+				if (Cleared() || Array == nullptr)
+				{
+					return std::nullopt;
+				}
+				std::string Answer(static_cast<std::size_t>(Env->GetArrayLength(Array)), '\0');
+				Env->GetByteArrayRegion(Array, 0, static_cast<jsize>(Answer.size()), reinterpret_cast<jbyte*>(Answer.data()));
+				return Answer;
+			}
+
+			/** The same; none of them where it answers null. */
 			template <typename... TArguments>
 			std::string AnsweredBytes(TArguments... Arguments)
 			{
-				std::string Answer;
-				if (IsReady())
-				{
-					const jbyteArray Array = static_cast<jbyteArray>(Env->CallObjectMethod(Activity, Method, Arguments...));
-					if (!Cleared() && Array != nullptr)
-					{
-						Answer.resize(static_cast<std::size_t>(Env->GetArrayLength(Array)));
-						Env->GetByteArrayRegion(Array, 0, static_cast<jsize>(Answer.size()), reinterpret_cast<jbyte*>(Answer.data()));
-					}
-				}
-				return Answer;
+				return AnsweredBytesIfAny(Arguments...).value_or(std::string());
 			}
 
 			/** Whether a method answers true; bUnasked where the activity has no such method. */
@@ -175,6 +184,18 @@ namespace SdlKit
 		FChoosing& Choosing()
 		{
 			static FChoosing* const Only = new FChoosing();
+			return *Only;
+		}
+
+		struct FSaveFolderChoosing
+		{
+			std::mutex Access;
+			std::function<void()> Told;
+		};
+
+		FSaveFolderChoosing& SaveFolderChoosing()
+		{
+			static FSaveFolderChoosing* const Only = new FSaveFolderChoosing();
 			return *Only;
 		}
 
@@ -312,6 +333,64 @@ namespace SdlKit
 			}
 		}
 
+		void SetSaveFolderChosen(std::function<void()> Told)
+		{
+			const std::lock_guard Lock(SaveFolderChoosing().Access);
+			SaveFolderChoosing().Told = std::move(Told);
+		}
+
+		void ChooseSaveFolder()
+		{
+			FActivityCall("chooseSaveFolder", "()V").Void();
+		}
+
+		void ForgetSaveFolder()
+		{
+			FActivityCall("forgetSaveFolder", "()V").Void();
+		}
+
+		FSaveFolderChosen SaveFolder()
+		{
+			const std::string Answer = FActivityCall("saveFolder", "()[B").AnsweredBytes();
+			const std::size_t End = Answer.find('\n');
+			return End == std::string::npos ? FSaveFolderChosen{} : FSaveFolderChosen{Answer.substr(0, End), Answer.substr(End + 1)};
+		}
+
+		std::optional<std::vector<std::string>> ListSaveFolder()
+		{
+			const std::optional<std::string> Answer = FActivityCall("listSaveFolder", "()[B").AnsweredBytesIfAny();
+			if (!Answer)
+			{
+				return std::nullopt;
+			}
+			std::vector<std::string> Files;
+			for (std::size_t At = 0; At < Answer->size();)
+			{
+				const std::size_t End = std::min(Answer->find('\n', At), Answer->size());
+				Files.push_back(Answer->substr(At, End - At));
+				At = End + 1;
+			}
+			return Files;
+		}
+
+		std::optional<std::string> ReadSaveFolder(const std::string& Path)
+		{
+			FActivityCall Call("readSaveFolder", "([B)[B");
+			return Call.IsReady() ? Call.AnsweredBytesIfAny(Call.Bytes(Path)) : std::nullopt;
+		}
+
+		bool WriteSaveFolder(const std::string& Path, const std::string& Bytes)
+		{
+			FActivityCall Call("writeSaveFolder", "([B[B)Z");
+			return Call.IsReady() && Call.Answered(false, Call.Bytes(Path), Call.Bytes(Bytes));
+		}
+
+		bool RemoveSaveFolder(const std::string& Path)
+		{
+			FActivityCall Call("removeSaveFolder", "([B)Z");
+			return Call.IsReady() && Call.Answered(false, Call.Bytes(Path));
+		}
+
 		FWebPage Fetch(const FWebQuery& Query, int Seconds)
 		{
 			FActivityCall Call("fetch", "([B[B[BI)[B");
@@ -373,6 +452,16 @@ extern "C"
 		if (Told)
 		{
 			Told(SdlKit::TextOf(Env, Folder));
+		}
+	}
+
+	JNIEXPORT void JNICALL NATIVE_GAME(saveFolderChosen)(JNIEnv*, jclass)
+	{
+		SdlKit::FSaveFolderChoosing& Choosing = SdlKit::SaveFolderChoosing();
+		const std::lock_guard Lock(Choosing.Access);
+		if (Choosing.Told)
+		{
+			Choosing.Told();
 		}
 	}
 

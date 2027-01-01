@@ -124,6 +124,8 @@ namespace Weltall::Sdl
 		std::unique_ptr<FTextureModLibrary> TexturePacks;
 		std::unique_ptr<FPlayerAssets> Assets;
 #if defined(SDL_PLATFORM_ANDROID)
+		/** Before what tells it of saves restored. */
+		std::unique_ptr<FAndroidSaveFolder> SaveFolder;
 		std::unique_ptr<FAndroidFiles> DeviceFiles;
 #endif
 		/** What the game's display keeps on the GPU: it goes after the game. */

@@ -314,7 +314,7 @@ final class FileTransfers {
 		}
 	}
 
-	/** Gives back the permission to read every file but those at these addresses. The disc folder's is a folder's, and stays. */
+	/** Gives back the permission to read every file but those at these addresses. Those of the disc folder and the save folder are folders', and stay. */
 	void keepOnly(Set<String> addresses) {
 		for (UriPermission permission : resolver.getPersistedUriPermissions()) {
 			if (!DocumentsContract.isTreeUri(permission.getUri()) && !addresses.contains(permission.getUri().toString())) {

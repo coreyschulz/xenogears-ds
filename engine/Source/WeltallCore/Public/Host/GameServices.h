@@ -26,6 +26,7 @@ namespace Weltall
 		IMenuAssets* Assets = nullptr;
 		IMenuDeviceFiles* DeviceFiles = nullptr;
 		IMenuDiscFolder* DiscFolder = nullptr;
+		IMenuSaveFolder* SaveFolder = nullptr;
 		IMenuUpdates* Updates = nullptr;
 		/** The game's achievements, and the text typed to sign in for them. */
 		FAchievements* Achievements = nullptr;

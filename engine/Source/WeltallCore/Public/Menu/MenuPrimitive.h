@@ -261,6 +261,8 @@ namespace Weltall
 		/** The first of the two stores shown, from 0. */
 		int32 FirstStore = 0;
 		int32 StoreCount = 0;
+		/** The screen is open, and holds the saves as it read them. */
+		bool bHeld = false;
 	};
 
 	/**

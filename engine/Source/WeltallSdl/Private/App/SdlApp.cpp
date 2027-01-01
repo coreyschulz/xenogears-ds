@@ -1,6 +1,7 @@
 #include "App/SdlApp.h"
 
 #include "Foundation/PathText.h"
+#include "Game/StateNotice.h"
 #include "Host/GameHost.h"
 #include "Host/GameServices.h"
 #include "Host/HostNotices.h"
@@ -13,6 +14,7 @@
 #include "Kit/Gpu/WindowGpu.h"
 #include "Kit/ProgramFolders.h"
 #include "Media/GameFileIndex.h"
+#include "Menu/MenuGameMenus.h"
 #include "Menu/MenuLanguage.h"
 #include "Menu/MenuResources.h"
 #include "Menu/OptionsText.h"
@@ -197,8 +199,9 @@ namespace Weltall::Sdl
 		TexturePacks = std::make_unique<FTextureModLibrary>(LogReport, FGpuDisplayDevice::SurfaceAtlas(Device));
 #if defined(SDL_PLATFORM_ANDROID)
 		TexturePacks->SetLinkedPacks(OpenPickedFile);
+		SaveFolder = std::make_unique<FAndroidSaveFolder>();
 		DeviceFiles = std::make_unique<FAndroidFiles>(FDeviceFiles::FFolders{Files.Discs.Games().parent_path(), Files.Profile.Saves, Files.Log.File().parent_path(),
-			SdlKit::ContentFolder().parent_path() / "Import"}, Title);
+			SdlKit::ContentFolder().parent_path() / "Import"}, Title, [this]() { SaveFolder->Sync().Sync(); });
 #endif
 		Assets = std::make_unique<FPlayerAssets>(Files.Discs, Files.Settings, Files.Content, *TexturePacks, LogReport);
 		DisplayDevice = std::make_unique<FGpuDisplayDevice>(Device, *TexturePacks);
@@ -315,6 +318,8 @@ namespace Weltall::Sdl
 		Host = std::move(*Powered);
 		GiveGameServices();
 #if defined(SDL_PLATFORM_ANDROID)
+		Files.Saves->SetChanged([this]() { SaveFolder->Sync().Sync(); });
+		SaveFolder->Sync().Use(Files.Saves->Folder(), Files.Discs.Library().PlayedEdition() == EDiscEdition::Japanese ? "Japan" : "");
 		KeepDiscs(Files.Discs);
 		SdlKit::AndroidHost::HideSetup();
 #endif
@@ -345,6 +350,7 @@ namespace Weltall::Sdl
 		Services.DiscFolder = FolderChooser.get();
 #if defined(SDL_PLATFORM_ANDROID)
 		Services.DeviceFiles = &DeviceFiles->Transfers();
+		Services.SaveFolder = &SaveFolder->Sync();
 #endif
 		Services.Achievements = Achievements.get();
 		Services.Typing = &TextTyping.Typing();
@@ -545,6 +551,13 @@ namespace Weltall::Sdl
 		}
 #if defined(SDL_PLATFORM_ANDROID)
 		DeviceFiles->Transfers().Follow(Files.Mods, Files.Settings, [this]() { Assets->ReloadReplacements(); });
+		if (Host)
+		{
+			if (std::optional<std::string> Line = SaveFolder->Sync().Follow(Host->Run().Menus().ShowsCards()))
+			{
+				Host->Run().Notice().Show(std::move(*Line));
+			}
+		}
 		if (Host && SdlKit::AndroidHost::TakeSetupAnswer() == SdlKit::AndroidHost::ESetupAnswer::ChooseFolder)
 		{
 			// The folder chosen after the system ended the program that asked for it: the activity tells of it at once.
@@ -652,6 +665,15 @@ namespace Weltall::Sdl
 		case SDL_EVENT_WILL_ENTER_BACKGROUND:
 			Files.Settings.SaveUnsaved();
 			return SDL_APP_CONTINUE;
+#if defined(SDL_PLATFORM_ANDROID)
+		case SDL_EVENT_DID_ENTER_FOREGROUND:
+			// The player may have been away to play on another device, whose saves are in the folder by now.
+			if (SaveFolder)
+			{
+				SaveFolder->Sync().Sync();
+			}
+			return SDL_APP_CONTINUE;
+#endif
 		case SDL_EVENT_KEY_DOWN:
 			// Alt and Enter, or F11, as in the Unreal frontend.
 			if (Event.key.scancode == SDL_SCANCODE_F11 || (Event.key.scancode == SDL_SCANCODE_RETURN && (Event.key.mod & SDL_KMOD_ALT) != 0))

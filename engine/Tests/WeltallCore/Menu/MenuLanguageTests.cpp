@@ -246,6 +246,8 @@ TEST_CASE("A help the game fills in keeps to its three lines in every language",
 		Lines(Saves::BackedUp, {Files});
 		Lines(Saves::Restored, {Files});
 		Lines(Saves::CardSaved, {"Card 8.mcr"});
+		Lines(Saves::Conflict.Help, {Card, "No.15", "99:59:59", "99:59:59"});
+		Lines(Saves::ConflictAsked, {Card, "No.15"});
 		namespace Achievements = OptionsText::Achievements;
 		Lines(Achievements::SignOut.Help, {std::string(20, 'W')});
 		for (const OptionsText::FHelp& Help : {Achievements::Name.Help, Achievements::Password.Help, Achievements::SignIn.Help, Achievements::RefusedHelp,

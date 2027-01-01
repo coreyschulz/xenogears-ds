@@ -75,6 +75,7 @@ namespace Weltall
 		const std::string Number = std::to_string(Slot + 1);
 		// The save is in place: failing to note its slot costs only where the File screen opens.
 		static_cast<void>(ReplaceWholeFile(LastSavedFile(), std::span(reinterpret_cast<const uint8*>(Number.data()), Number.size())));
+		TellChanged();
 		return std::nullopt;
 	}
 
@@ -84,7 +85,12 @@ namespace Weltall
 		{
 			return MakeError(SlotError(Slot));
 		}
-		return ReplaceWholeFile(SlotFile(Slot), File);
+		if (std::optional<FError> Failed = ReplaceWholeFile(SlotFile(Slot), File))
+		{
+			return Failed;
+		}
+		TellChanged();
+		return std::nullopt;
 	}
 
 	std::optional<FError> FSaveStore::Remove(int32 Slot)
@@ -99,6 +105,7 @@ namespace Weltall
 		{
 			return MakeError("the save " + PathText(SlotFile(Slot)) + " cannot be removed: " + Error.message());
 		}
+		TellChanged();
 		return std::nullopt;
 	}
 
@@ -150,11 +157,24 @@ namespace Weltall
 		static_cast<void>(ReplaceWholeFile(ImportFolderFile(), std::span(reinterpret_cast<const uint8*>(Text.data()), Text.size())));
 	}
 
-	std::filesystem::path FSaveStore::SlotFile(int32 Slot) const
+	std::string FSaveStore::SlotPath(int32 Slot)
 	{
 		char Name[16];
 		std::snprintf(Name, sizeof Name, "No%02d.sav", Slot % SlotsPerStore + 1);
-		return Root / ("Card" + std::to_string(Slot / SlotsPerStore + 1)) / Name;
+		return "Card" + std::to_string(Slot / SlotsPerStore + 1) + "/" + Name;
+	}
+
+	void FSaveStore::TellChanged() const
+	{
+		if (Changed)
+		{
+			Changed();
+		}
+	}
+
+	std::filesystem::path FSaveStore::SlotFile(int32 Slot) const
+	{
+		return Root / SlotPath(Slot);
 	}
 
 	std::filesystem::path FSaveStore::LastSavedFile() const

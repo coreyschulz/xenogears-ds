@@ -5,6 +5,7 @@
 #include "Menu/MenuDeviceFiles.h"
 #include "Menu/MenuDiscFolder.h"
 #include "Menu/MenuFileBrowser.h"
+#include "Menu/MenuSaveFolder.h"
 #include "Menu/MenuSettingsPages.h"
 
 #include <array>
@@ -39,6 +40,9 @@ namespace Weltall
 	 *
 	 * On a computer with a folder dialog the page also chooses the disc folder, the game's second place for disc images. A
 	 * device may have both: its discs are read from the folder chosen, where they lie, and the rows that copy them in are left out.
+	 *
+	 * It may also keep the saves in step with a folder of the player's (MenuSaveFolder.h): the folder is chosen here, synced at
+	 * once or given up, and where a save was changed on both sides the player says here which one stays, one save at a time.
 	 */
 	class FMenuSavePages
 	{
@@ -46,10 +50,10 @@ namespace Weltall
 		/**
 		 * Browsing starts in the folder last imported from, else in the user's home. Files: the device's file picker, none
 		 * where the game browses the computer's folders itself. DiscFolder: the folder dialog, none for no Disc folder row.
-		 * All must outlive the pages.
+		 * SaveFolder: the folder the saves are kept in step with, none for no rows of it. All must outlive the pages.
 		 */
 		WELTALLCORE_API FMenuSavePages(FSaveStore& InSaves, const FMenuResources& InResources, IMenuDeviceFiles* InFiles = nullptr,
-			IMenuDiscFolder* InDiscFolder = nullptr);
+			IMenuDiscFolder* InDiscFolder = nullptr, IMenuSaveFolder* InSaveFolder = nullptr);
 
 		ESavesPage Page() const { return Shown; }
 		/** Counts the pages and folders shown: a new one shows its rows from the top. */
@@ -64,7 +68,7 @@ namespace Weltall
 		/** Which of these do something on a row, for a display that has buttons for them. */
 		WELTALLCORE_API FMenuDeeds Deeds(int32 Row) const;
 		/** Whether a row waits for its second Confirm. */
-		bool IsAsking() const { return bRestoreAsked || bReplaceAsked; }
+		bool IsAsking() const { return bRestoreAsked || bReplaceAsked || bConflictAsked; }
 		/** Cancel: the page before; false on the first. */
 		WELTALLCORE_API bool Back();
 		/** The cursor left its row: what the last action told is gone, and a replacement asked about is not done. */
@@ -98,6 +102,10 @@ namespace Weltall
 		/** Where a transfer's row is among them; none for the Modding page's. */
 		std::optional<int32> RowOfTransfer(EDeviceTransfer Kind) const;
 		FSettingsRow DiscFolderRow() const;
+		/** One of the rows of the folder the saves are kept in step with. */
+		FSettingsRow SaveFolderRowOf(int32 Kind) const;
+		/** The folder's name as a row's value, and its whole path as the help. */
+		static void ShowFolder(FSettingsRow& Row, const std::string& Folder);
 
 		FSaveStore& Saves;
 		const FMenuResources& Resources;
@@ -106,6 +114,11 @@ namespace Weltall
 		/** The disc folder and its dialog's state as the rows last showed them. */
 		std::string ShownDiscFolder;
 		bool bShownChoosing = false;
+		IMenuSaveFolder* SaveFolder = nullptr;
+		/** How it stood as the rows last showed it, and of its first conflict which save is to stay, and that a second Confirm is awaited. */
+		FSaveFolderStatus ShownSaveFolder;
+		bool bKeepFolders = false;
+		bool bConflictAsked = false;
 		/** The transfer the page started or saw run, whose end it tells; the status's revision last followed. */
 		std::optional<EDeviceTransfer> Followed;
 		uint64 SeenRevision = 0;

@@ -90,6 +90,24 @@ namespace SdlKit
 		/** The permission to read the files at these addresses is kept, and that for any other file picked given back. */
 		void KeepPicked(const std::vector<std::string>& Addresses);
 
+		/** The folder the player has their saves kept in step with (SaveFolder.java). Told hears, on any thread, that its picker closed; nobody once this returns, where it is none. */
+		void SetSaveFolderChosen(std::function<void()> Told);
+		void ChooseSaveFolder();
+		void ForgetSaveFolder();
+		struct FSaveFolderChosen
+		{
+			/** What tells it from any other; empty while there is none. */
+			std::string Id;
+			/** Where the player finds it. */
+			std::string Place;
+		};
+		FSaveFolderChosen SaveFolder();
+		/** The paths of the saves in it; nothing where it cannot be looked through. What follows speaks of it as last listed. */
+		std::optional<std::vector<std::string>> ListSaveFolder();
+		std::optional<std::string> ReadSaveFolder(const std::string& Path);
+		bool WriteSaveFolder(const std::string& Path, const std::string& Bytes);
+		bool RemoveSaveFolder(const std::string& Path);
+
 		/** The page at an address, waited for on the calling thread. */
 		FWebPage Fetch(const FWebQuery& Query, int Seconds);
 

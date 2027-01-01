@@ -116,7 +116,9 @@ TEST_CASE("Every save state line, and every other line the corner tells, is in t
 				 OptionsText::Fill(Text::Chosen, {Number, Time}), OptionsText::Fill(Text::ChosenEmpty, {Number}), std::string(Text::CannotSave),
 				 OptionsText::Fill(Text::NotWritten, {Number}), OptionsText::Fill(Text::Empty, {Number}), OptionsText::Fill(Text::OtherVersion, {Number}),
 				 OptionsText::Fill(Text::Unreadable, {Number}), OptionsText::Fill(Text::NeedsDisc, {Number, "2"}), OptionsText::Fill(Text::OtherFiles, {Number}),
-				 std::string(OptionsText::SecondDisc::ExpansionMissing)})
+				 std::string(OptionsText::SecondDisc::ExpansionMissing), std::string(OptionsText::Saves::ConflictNotice),
+				 std::string(OptionsText::Saves::UnreachableNotice), std::string(OptionsText::Saves::UnwritableNotice),
+				 OptionsText::Fill(OptionsText::Saves::GotSaves, {OptionsText::Counted(OptionsText::Saves::OneSave, OptionsText::Saves::ManySaves, 120)})})
 		{
 			INFO(Line);
 			CHECK(Testing::WordsWidth(Font, Line) <= Room);

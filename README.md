@@ -56,6 +56,20 @@ The buttons go by their place, as on a PlayStation controller: the bottom one is
 
 **Android deletes the saves with the app.** **Options → Saves → Back up saves** puts them all into one file, wherever you like, but not the save states; **Restore saves** brings them back. An update installed over the app keeps them.
 
+## The same saves on a computer
+
+**Options → Saves → Save folder**, on Android, keeps your saves in sync with a folder you choose. Share that folder with your computer through a sync app, and both play the same saves.
+
+1. Make a folder for the saves, not straight in `Download`, and choose it. It gets the folders `Card1` to `Card8`, with a file for each save.
+2. Have your sync app keep it the same as the folder `Saves` on the computer: that of this port is in `~/Library/Application Support/Xenogears DS` on a Mac; for Weltall, [its README](engine/README.md#saves-and-settings) tells where it is.
+3. Let the sync app finish before you play on the other device. The handheld looks for new saves when the game starts, when you come back to it and when you press **Sync now**, and writes yours to the folder as soon as you save.
+
+Good to know:
+
+- If a save was changed on both sides, neither is touched: **Options → Saves → Save conflict** shows both play times and asks which one to keep.
+- A save deleted in the game on the handheld goes from the folder too. One deleted in the folder comes back from the handheld.
+- Save states are not synced. The saves of an emulator are of another kind: use **Import saves** and **Export card** for them.
+
 ## On a computer
 
 The same program, with a second window that takes the mouse as a finger.
