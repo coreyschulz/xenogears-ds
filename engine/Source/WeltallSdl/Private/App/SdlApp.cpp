@@ -25,6 +25,7 @@
 
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_log.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_timer.h>
 
 #include <string_view>
@@ -213,6 +214,10 @@ namespace Weltall::Sdl
 		FollowWindow();
 		Window->Show();
 		StartGame();
+		if (SdlKit::IsHandheld())
+		{
+			SDL_HideCursor();
+		}
 		LastCounter = SDL_GetPerformanceCounter();
 		return std::nullopt;
 	}
@@ -522,6 +527,7 @@ namespace Weltall::Sdl
 		if (Pressed < 0)
 		{
 			bAskForDiscs = false;
+			bQuit = bQuit || SdlKit::IsHandheld();
 			return;
 		}
 		if (Pressed == static_cast<int>(Buttons.size()) - 1)
@@ -578,6 +584,12 @@ namespace Weltall::Sdl
 			Play(DeltaSeconds);
 			TextTyping.Follow(Window->Get());
 		}
+		if (!IsPictureDue())
+		{
+			// Nothing new to show: until the next vertical blank of the game's is due.
+			SDL_DelayPrecise(SDL_NS_PER_MS);
+			return bQuit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
+		}
 		if (!Draw())
 		{
 			Sound.Advance(0.0, true, true);
@@ -590,7 +602,7 @@ namespace Weltall::Sdl
 		{
 			Window->HoldMouse(false);
 			Sound.Advance(0.0, true, true);
-			bQuit = TellStop() || bQuit;
+			bQuit = TellStop() || SdlKit::IsHandheld() || bQuit;
 		}
 		else if (!Host && Files.Discs.StartDisc() == nullptr)
 		{
@@ -603,6 +615,25 @@ namespace Weltall::Sdl
 			StartGame();
 		}
 		return bQuit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
+	}
+
+	bool FSdlApp::IsPictureDue()
+	{
+		if (!SdlKit::KeepsGameRate() || !Host)
+		{
+			return true;
+		}
+		// Shown anew now and then whatever the game does: a notice of the port's fades by itself.
+		constexpr Uint64 Longest = 100 * SDL_NS_PER_MS;
+		const FGameRun& Run = Host->Run();
+		const Uint64 Now = SDL_GetTicksNS();
+		if (Run.FramesRun() == FramesDrawn && !Run.HoldsGame() && !bQuit && StopNotice.empty() && Now - LastDrawn < Longest)
+		{
+			return false;
+		}
+		FramesDrawn = Run.FramesRun();
+		LastDrawn = Now;
+		return true;
 	}
 
 	bool FSdlApp::Draw()
@@ -652,6 +683,14 @@ namespace Weltall::Sdl
 			if (Second->IsClosed(Event))
 			{
 				CloseSecond();
+				return SDL_APP_CONTINUE;
+			}
+		}
+		if (SdlKit::IsHandheld())
+		{
+			// The lower screen alone can be touched: while it shows nothing of the game's, a finger there means nothing.
+			if (Event.type == SDL_EVENT_FINGER_DOWN || Event.type == SDL_EVENT_FINGER_MOTION || Event.type == SDL_EVENT_FINGER_UP || Event.type == SDL_EVENT_FINGER_CANCELED)
+			{
 				return SDL_APP_CONTINUE;
 			}
 		}

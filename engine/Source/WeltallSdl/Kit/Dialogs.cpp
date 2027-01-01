@@ -15,7 +15,7 @@ namespace SdlKit
 {
 	int ShowMessage(SDL_Window* Window, const char* Title, const std::string& Text, const std::vector<std::string>& Buttons)
 	{
-		if (IsUnattended())
+		if (IsUnattended() || IsHandheld())
 		{
 			SDL_Log("%s: %s", Title, Text.c_str());
 			return -1;
@@ -87,7 +87,7 @@ namespace SdlKit
 #if defined(SDL_PLATFORM_IOS)
 		return false;
 #else
-		return !IsUnattended();
+		return !IsUnattended() && !IsHandheld();
 #endif
 	}
 

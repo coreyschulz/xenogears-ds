@@ -1,6 +1,9 @@
 #include "Kit/Window.h"
 
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_surface.h>
 
 #include <algorithm>
@@ -29,6 +32,52 @@ namespace SdlKit
 		}
 	}
 
+	SDL_Window* WindowOnDisplay(const char* Title, const char* Variable)
+	{
+		const char* const Wanted = SDL_getenv(Variable);
+		int Count = 0;
+		SDL_DisplayID* const Displays = Wanted != nullptr ? SDL_GetDisplays(&Count) : nullptr;
+		SDL_Window* Window = nullptr;
+		for (int Index = 0; Index < Count && Window == nullptr; ++Index)
+		{
+			const char* const Name = SDL_GetDisplayName(Displays[Index]);
+			SDL_Rect Bounds{};
+			SDL_GetDisplayBounds(Displays[Index], &Bounds);
+			SDL_Log("Display %d: %s, %d x %d at %d, %d", Index, Name != nullptr ? Name : "?", Bounds.w, Bounds.h, Bounds.x, Bounds.y);
+			if (Name != nullptr && std::string_view(Name).find(Wanted) != std::string_view::npos)
+			{
+				const SDL_PropertiesID Properties = SDL_CreateProperties();
+				SDL_SetStringProperty(Properties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, Title);
+				SDL_SetNumberProperty(Properties, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED_DISPLAY(Displays[Index]));
+				SDL_SetNumberProperty(Properties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED_DISPLAY(Displays[Index]));
+				SDL_SetNumberProperty(Properties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, Bounds.w);
+				SDL_SetNumberProperty(Properties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, Bounds.h);
+				SDL_SetNumberProperty(Properties, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, static_cast<Sint64>(SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN));
+				Window = SDL_CreateWindowWithProperties(Properties);
+				SDL_DestroyProperties(Properties);
+				SDL_Log("%s: %s", Variable, Window != nullptr ? "its window is open" : SDL_GetError());
+			}
+		}
+		SDL_free(Displays);
+		return Window;
+	}
+
+	bool IsHandheld()
+	{
+		static const bool bHandheld = SDL_getenv("XDS_DISPLAY") != nullptr;
+		return bHandheld;
+	}
+
+	bool KeepsGameRate()
+	{
+		static const bool bKeeps = []
+		{
+			const char* const Asked = SDL_getenv("XDS_GAME_RATE");
+			return Asked != nullptr && std::string_view(Asked) == "1";
+		}();
+		return bKeeps;
+	}
+
 	bool IsUnattended()
 	{
 		const char* Driver = SDL_GetCurrentVideoDriver();
@@ -38,6 +87,11 @@ namespace SdlKit
 
 	std::unique_ptr<FWindow> FWindow::Create(const char* Title)
 	{
+		// A handheld of two screens without a desktop: the whole of the display XDS_DISPLAY names.
+		if (SDL_Window* OnDisplay = WindowOnDisplay(Title, "XDS_DISPLAY"))
+		{
+			return std::unique_ptr<FWindow>(new FWindow(OnDisplay));
+		}
 		SDL_Window* Window = SDL_CreateWindow(Title, 1280, 960, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
 		return std::unique_ptr<FWindow>(Window != nullptr ? new FWindow(Window) : nullptr);
 	}
@@ -49,6 +103,10 @@ namespace SdlKit
 
 	void FWindow::SetMode(bool bFullScreen, FSize Size)
 	{
+		if (IsHandheld())
+		{
+			return;
+		}
 #if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_ANDROID)
 		// A phone's window is the whole screen, without the system's bars over it.
 		bFullScreen = true;
