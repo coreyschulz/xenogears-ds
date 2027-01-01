@@ -64,6 +64,10 @@ The buttons go by their place, as on a PlayStation controller: the bottom one is
 2. Have your sync app keep it the same as the folder `Saves` on the computer: that of this port is in `~/Library/Application Support/Xenogears DS` on a Mac; for Weltall, [its README](engine/README.md#saves-and-settings) tells where it is.
 3. Let the sync app finish before you play on the other device. The handheld looks for new saves when the game starts, when you come back to it and when you press **Sync now**, and writes yours to the folder as soon as you save.
 
+| In sync | A save from the computer is here | Changed on both sides |
+|---|---|---|
+| <img src="docs/screenshots/save-folder.jpg" width="280" alt="The Saves page: the save folder is SaveSync, and it is synced"> | <img src="docs/screenshots/save-arrived.jpg" width="280" alt="Lahan Village, and over it the line: From your save folder: 1 save."> | <img src="docs/screenshots/save-conflict.jpg" width="280" alt="The Saves page asks which version of a save to keep, with the play time of each"> |
+
 Good to know:
 
 - If a save was changed on both sides, neither is touched: **Options → Saves → Save conflict** shows both play times and asks which one to keep.
