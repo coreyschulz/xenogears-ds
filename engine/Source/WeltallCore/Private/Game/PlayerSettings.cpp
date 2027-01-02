@@ -320,6 +320,7 @@ namespace Weltall
 			Visitor.Flag("second_screen.shown", Settings.SecondScreen.bShown);
 			Visitor.Flag("second_screen.clears_main_screen", Settings.SecondScreen.bClearsFirst);
 			Visitor.Flag("second_screen.enemy_details", Settings.SecondScreen.bEnemyDetails);
+			Visitor.Flag("second_screen.deathblow_guide", Settings.SecondScreen.bDeathblowGuide);
 			Visitor.Flag("second_screen.dims_when_idle", Settings.SecondScreen.bDims);
 			Visitor.Flag("second_screen.touch_sounds", Settings.SecondScreen.bSounds);
 

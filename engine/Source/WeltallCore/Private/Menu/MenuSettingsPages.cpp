@@ -161,7 +161,7 @@ namespace Weltall
 		{
 			enum : int32 { UpdateFirst, FullScreen, WindowSize, FrameRate, WindowMouse, Aspect, IntegerScaling, Sorting, SceneryFilter, SpriteFilter, MovieFilter, Crt, AntiAliasing, Culling, Pilots, Gears, ChapterCards, TextSpeed,
 				AutoAdvance, BattleTextBoxes, BattleSpeed, BattleFlashes, BackgroundPause, WeightUnit, Compass, CardAnimation, GraphicsApi, Updates, UpdatesAtStart,
-				SecondScreen, SecondShown, SecondClearsFirst, SecondEnemyDetails, SecondDims, SecondSounds, Count };
+				SecondScreen, SecondShown, SecondClearsFirst, SecondEnemyDetails, SecondDeathblowGuide, SecondDims, SecondSounds, Count };
 
 			/**
 			 * The rows left out: the window's, the graphics API's, the updates' and the second screen's where the system offers
@@ -194,6 +194,7 @@ namespace Weltall
 				case SecondShown:
 				case SecondClearsFirst:
 				case SecondEnemyDetails:
+				case SecondDeathblowGuide:
 				case SecondDims:
 				case SecondSounds:
 					return !Context.Display.bHasSecondScreen;
@@ -455,6 +456,8 @@ namespace Weltall
 				return Shown(Text::SecondDisplay::ClearsFirst, OnOff(Settings.SecondScreen.bClearsFirst));
 			case Display::SecondEnemyDetails:
 				return Shown(Text::SecondDisplay::EnemyDetails, OnOff(Settings.SecondScreen.bEnemyDetails));
+			case Display::SecondDeathblowGuide:
+				return Shown(Text::SecondDisplay::DeathblowGuide, OnOff(Settings.SecondScreen.bDeathblowGuide));
 			case Display::SecondDims:
 				return Shown(Text::SecondDisplay::Dims, OnOff(Settings.SecondScreen.bDims));
 			case Display::SecondSounds:
@@ -726,6 +729,9 @@ namespace Weltall
 				return true;
 			case Display::SecondEnemyDetails:
 				Settings.SecondScreen.bEnemyDetails = !Settings.SecondScreen.bEnemyDetails;
+				return true;
+			case Display::SecondDeathblowGuide:
+				Settings.SecondScreen.bDeathblowGuide = !Settings.SecondScreen.bDeathblowGuide;
 				return true;
 			case Display::SecondDims:
 				Settings.SecondScreen.bDims = !Settings.SecondScreen.bDims;

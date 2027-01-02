@@ -528,6 +528,7 @@ TEST_CASE("Every state of a battle is drawn within the second screen, however mu
 			Deathblow.bPossible = Index % 5 != 0;
 			Many.Attack.Deathblows.push_back(Deathblow);
 		}
+		Many.Attack.Teachable = Many.Attack.Deathblows;
 		Many.Attack.Made = {Weak, Strong, Fierce, Weak, Weak, Weak, Weak};
 		Many.Attack.Ap = 0;
 		Many.Attack.bCancelEndsTurn = true;
@@ -537,6 +538,7 @@ TEST_CASE("Every state of a battle is drawn within the second screen, however mu
 		States.emplace_back(EBattleView::Attack, Many);
 	}
 
+	Shown.Board.SetGuides(true);
 	for (const bool bOverdone : {false, true})
 	{
 		for (const bool bPaused : {false, true})
@@ -1256,6 +1258,63 @@ TEST_CASE("The battle page says when something comes up that a tap too many coul
 	Shown.Show(Listing(EBattleAsk::ItemList, 6));
 	Shown.Show(Choosing(false, false));
 	CHECK(Newcomers() == 4);
+}
+
+TEST_CASE("The Deathblows to learn are listed when the player wants them, darker than the others and nothing to touch", "[SecondScreen][Battle][Content]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	FShownBoard Shown(*Disc);
+	// Within their windows, whose light is the same for all.
+	const FPanelRect First = DeathblowPlace(0).Inset(4.0f);
+	const FPanelRect Second = DeathblowPlace(1).Inset(4.0f);
+	// Below the targets, whose pointer runs.
+	const FPanelRect Below{BattleLayout::AttackSide.X, First.Y, BattleLayout::AttackSide.Width, BattleLayout::AttackSide.Bottom() - First.Y};
+	FBattlePanelFigures Figures = Attacking(Fight(2));
+	Figures.Attack.Deathblows = {DeathblowOf({Weak, Fierce})};
+	Shown.Show(Figures);
+	const std::size_t Without = Shown.List.Primitives.size();
+	Figures.Attack.Teachable = {DeathblowOf({Strong, Fierce}), DeathblowOf({Weak, Weak, Fierce})};
+	Shown.Show(Figures);
+	CHECK(Shown.List.Primitives.size() == Without);
+	CHECK(Shown.WrittenIn(Second).empty());
+
+	Shown.Board.SetGuides(true);
+	Shown.Show(0.5);
+	CHECK(Shown.List.Primitives.size() > Without);
+	const auto DarkIn = [&Shown](const FPanelRect& Rect)
+	{
+		return std::ranges::count_if(Shown.List.Primitives, [&Rect](const FDrawPrimitive& Primitive)
+			{ return Primitive.Texture && Rect.Contains(Primitive.Corners[0].X, Primitive.Corners[0].Y) && Primitive.Corners[0].Color.R < 100; });
+	};
+	CHECK(DarkIn(Second) > 0);
+	CHECK(DarkIn(First) == 0);
+	CHECK(AsksNothing(Shown.Tap(DeathblowPlace(1))));
+	CheckAsks(Shown.Tap(DeathblowPlace(0)), FBattleTouch::Presses(std::array{Weak, Fierce}));
+
+	// Another battle does not forget what the player has chosen.
+	Shown.Show(FBattlePanelFigures{});
+	Shown.Show(Figures);
+	CHECK_FALSE(Shown.WrittenIn(Second).empty());
+
+	// Switched in the middle of a turn, where there are no others: they have their place at once, and it is gone with them.
+	Figures.Attack.Deathblows.clear();
+	Shown.Board.Forget();
+	Shown.Show(Figures);
+	const std::vector<float> Guided = Shown.WrittenIn(Below);
+	CHECK_FALSE(Shown.WrittenIn(First).empty());
+	Shown.Board.SetGuides(false);
+	Shown.Show(0.5);
+	const std::vector<float> Plain = Shown.WrittenIn(Below);
+	CHECK(Plain != Guided);
+	Shown.Board.Forget();
+	Figures.Attack.Teachable.clear();
+	Shown.Show(Figures);
+	CHECK(Shown.WrittenIn(Below) == Plain);
+	Figures.Attack.Teachable = {DeathblowOf({Strong, Fierce}), DeathblowOf({Weak, Weak, Fierce})};
+	Shown.Show(Figures);
+	Shown.Board.SetGuides(true);
+	Shown.Show(0.5);
+	CHECK(Shown.WrittenIn(Below) == Guided);
 }
 
 TEST_CASE("The battle page tells of the enemies only what the player wants to know", "[SecondScreen][Battle][Content]")

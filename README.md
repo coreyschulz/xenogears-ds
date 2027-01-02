@@ -40,6 +40,7 @@ All of it works with buttons too, and you can go from one to the other at any mo
 - **Use second screen**: off, the game plays on one screen as Weltall does.
 - **Declutter main screen**: off, the upper screen keeps what the lower one shows.
 - **Enemy details**: shows the enemies' HP, weaknesses and drops in battle. It starts off, because the game does not tell you.
+- **Deathblow guide**: when you attack on foot, also lists the Deathblows the character could learn now, greyed out, with their buttons ([picture](docs/screenshots/deathblow-guide.jpg)). Those that still need a higher level, more AP or a later part of the story stay out. It starts off.
 - **Dim when idle** and **Touch sounds**.
 
 ## What you need

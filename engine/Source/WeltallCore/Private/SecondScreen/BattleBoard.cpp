@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Weltall
 {
@@ -74,12 +75,24 @@ namespace Weltall
 
 	void FBattleBoard::Forget()
 	{
-		// But for what has a number, by which others know it.
+		// But for the player's option, and what has a number, by which others know it.
 		const IPanelPage::FNewcomer LastCame = Came;
 		const int32 LastViews = Views;
+		const bool bGuided = bGuides;
 		*this = FBattleBoard();
 		Came = LastCame;
 		Views = LastViews;
+		bGuides = bGuided;
+	}
+
+	void FBattleBoard::SetGuides(bool bInGuides)
+	{
+		if (std::exchange(bGuides, bInGuides) != bInGuides && View.Kind == EBattleView::Attack)
+		{
+			// Chosen in the middle of a turn: its parts find their places anew.
+			AttackStart = {};
+			KeepAttackStart();
+		}
 	}
 
 	FBattleBoard::FView FBattleBoard::ViewOf(const FBattlePanelFigures& Figures)
@@ -192,7 +205,7 @@ namespace Weltall
 	void FBattleBoard::KeepAttackStart()
 	{
 		AttackStart.Targets = std::max(AttackStart.Targets, static_cast<int32>(Asked.Targets.size()));
-		AttackStart.bDeathblows = AttackStart.bDeathblows || BattleViews::ListsDeathblows(Asked.Attack);
+		AttackStart.bDeathblows = AttackStart.bDeathblows || BattleViews::ListsDeathblows(Asked.Attack, bGuides);
 	}
 
 	bool FBattleBoard::IsMeant(const FBattlePanelTarget& Target) const
@@ -240,7 +253,7 @@ namespace Weltall
 		const bool bRests = View.Kind == EBattleView::Attack && Unasked > RestsAfter;
 		const float RestStep = static_cast<float>(DeltaSeconds / RestSeconds);
 		Rest = std::clamp(Rest + (bRests ? RestStep : -RestStep), 0.0f, 1.0f);
-		const BattleViews::FListSpan Span = View.Kind == EBattleView::Attack ? BattleViews::AttackSpanOf(Asked, AttackStart) : BattleViews::ListSpanOf(View.Kind, Asked);
+		const BattleViews::FListSpan Span = View.Kind == EBattleView::Attack ? BattleViews::AttackSpanOf(Asked, AttackStart, bGuides) : BattleViews::ListSpanOf(View.Kind, Asked);
 		if (Span.bThere)
 		{
 			Scroll.Fit(Span.Length, Span.Seen);
@@ -446,7 +459,7 @@ namespace Weltall
 
 	FBattleViewFrame FBattleBoard::FrameOf(FPanelCanvas& Canvas, FPanelTouch& Touch, const BattleParts::FButtons& Buttons, bool bTells) const
 	{
-		return {Canvas, Touch, Asked, Buttons, Scroll, FirstViewZone + Views * BattleZone::Count, Takes(), bTells, 1.0f - Rest * (1.0f - RestLight), AttackStart, Mark, bFights};
+		return {Canvas, Touch, Asked, Buttons, Scroll, FirstViewZone + Views * BattleZone::Count, Takes(), bTells, bGuides, 1.0f - Rest * (1.0f - RestLight), AttackStart, Mark, bFights};
 	}
 
 	void FBattleBoard::DrawMembers(const FBattleViewFrame& Frame) const

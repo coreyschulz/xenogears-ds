@@ -56,18 +56,35 @@ namespace Weltall
 			return Plan;
 		}
 
-		/** The Deathblows worth a button: on foot those the AP still reach; of a gear's also those its attack level is too low for, which say what it takes. */
-		std::vector<const FBattlePanelDeathblow*> BlowsOf(const FBattlePanelAttack& Attack)
+		/** A Deathblow as the list has it. */
+		struct FListedBlow
 		{
-			std::vector<const FBattlePanelDeathblow*> Blows;
+			const FBattlePanelDeathblow* Blow = nullptr;
+			/** Else it is there to be read, for the player to press it themselves. */
+			bool bLearned = true;
+
+			bool CanTouch() const { return bLearned && Blow->bPossible; }
+		};
+
+		/** The Deathblows worth a button: on foot those the AP still reach; of a gear's also those its attack level is too low for, which say what it takes. With bGuides, after them those to learn. */
+		std::vector<FListedBlow> BlowsOf(const FBattlePanelAttack& Attack, bool bGuides)
+		{
+			std::vector<FListedBlow> Blows;
 			for (const bool bPossible : {true, false})
 			{
 				for (const FBattlePanelDeathblow& Blow : Attack.Deathblows)
 				{
 					if (Blow.bPossible == bPossible && (bPossible || Attack.bInGear) && Blow.Done < Blow.PressCount)
 					{
-						Blows.push_back(&Blow);
+						Blows.push_back({&Blow});
 					}
+				}
+			}
+			for (const FBattlePanelDeathblow& Blow : Attack.Teachable)
+			{
+				if (bGuides && Blow.bPossible && Blow.Done < Blow.PressCount)
+				{
+					Blows.push_back({&Blow, false});
 				}
 			}
 			return Blows;
@@ -230,7 +247,7 @@ namespace Weltall
 		void DrawBlows(const FBattleViewFrame& View, const FPanelRect& Area)
 		{
 			FPanelCanvas& Canvas = View.Canvas;
-			const std::vector<const FBattlePanelDeathblow*> Blows = BlowsOf(View.Figures.Attack);
+			const std::vector<FListedBlow> Blows = BlowsOf(View.Figures.Attack, View.bGuides);
 			if (Blows.empty())
 			{
 				return;
@@ -250,10 +267,11 @@ namespace Weltall
 				Rect.Height = BlowHeight;
 				return Rect;
 			};
-			const auto DrawOne = [&](const FBattlePanelDeathblow& Blow, const FPanelRect& Rect, bool bLit)
+			const auto DrawOne = [&](const FListedBlow& Listed, const FPanelRect& Rect, bool bLit)
 			{
+				const FBattlePanelDeathblow& Blow = *Listed.Blow;
 				const int32 Zone = BattleZone::Deathblows + BattleZone::NumberOf(Blow.All());
-				Canvas.Window(Rect, bLit ? EPanelWindow::Lit : Blow.bPossible ? EPanelWindow::Slim : EPanelWindow::Faint);
+				Canvas.Window(Rect, bLit ? EPanelWindow::Lit : Listed.CanTouch() ? EPanelWindow::Slim : EPanelWindow::Faint);
 				const std::size_t Before = Canvas.Drawn();
 				Canvas.TextWithin({Rect.X + 5.0f, Rect.Y + 1.0f, Rect.Width - 10.0f, 13.0f}, Blow.Name);
 				DrawSequence(View, Blow, {Rect.X + 4.0f, Rect.Y + 14.0f, Rect.Width - 8.0f, 13.0f});
@@ -262,9 +280,14 @@ namespace Weltall
 					Canvas.Number(Rect.Right() - 5.0f, Rect.Y + 16.0f, Blow.Cost, EPanelDigits::Small, FuelInk, EPanelAlign::Right);
 					BattleParts::AttackLevel(Canvas, Rect.X + 40.0f, Rect.Y + 15.0f, Blow.Level);
 				}
-				if (!Blow.bPossible)
+				if (!Listed.CanTouch())
 				{
-					Canvas.Dim(0.4f, Before);
+					// Those to learn are there to be read.
+					Canvas.Dim(Listed.bLearned ? 0.4f : 0.65f, Before);
+				}
+				if (!Listed.bLearned)
+				{
+					return;
 				}
 				const float Top = std::max(Rect.Y, Area.Y);
 				View.Zone(Zone, {Rect.X, Top, Rect.Width, std::min(Rect.Bottom(), Area.Bottom()) - Top});
@@ -273,12 +296,12 @@ namespace Weltall
 			{
 				for (std::size_t Index = 0; Index < Blows.size(); ++Index)
 				{
-					const FBattlePanelDeathblow& Blow = *Blows[Index];
+					const FListedBlow& Listed = Blows[Index];
 					const FPanelRect Rect = PlaceOf(Index);
 					const bool bSeen = Rect.Bottom() > Area.Y && Rect.Y < Area.Bottom();
-					if (bSeen && (Blow.bPossible && View.IsHeld(BattleZone::Deathblows + BattleZone::NumberOf(Blow.All()))) == bLit)
+					if (bSeen && (Listed.CanTouch() && View.IsHeld(BattleZone::Deathblows + BattleZone::NumberOf(Listed.Blow->All()))) == bLit)
 					{
-						DrawOne(Blow, Rect, bLit);
+						DrawOne(Listed, Rect, bLit);
 					}
 				}
 			}
@@ -345,18 +368,18 @@ namespace Weltall
 		}
 	}
 
-	bool BattleViews::ListsDeathblows(const FBattlePanelAttack& Attack)
+	bool BattleViews::ListsDeathblows(const FBattlePanelAttack& Attack, bool bGuides)
 	{
-		return !BlowsOf(Attack).empty();
+		return !BlowsOf(Attack, bGuides).empty();
 	}
 
-	BattleViews::FListSpan BattleViews::AttackSpanOf(const FBattlePanelFigures& Figures, const FBattleViewFrame::FAttackStart& Start)
+	BattleViews::FListSpan BattleViews::AttackSpanOf(const FBattlePanelFigures& Figures, const FBattleViewFrame::FAttackStart& Start, bool bGuides)
 	{
 		if (!Start.bDeathblows)
 		{
 			return {};
 		}
-		const std::size_t Count = BlowsOf(Figures.Attack).size();
+		const std::size_t Count = BlowsOf(Figures.Attack, bGuides).size();
 		return {true, BlowStep * static_cast<float>((Count + 1) / 2) - (BlowStep - BlowHeight), PlanOf(Start).Blows.Height, 0.0f, 0.0f};
 	}
 

@@ -1002,8 +1002,9 @@ TEST_CASE("The Display page ends with the updates' rows where the game can ask f
 TEST_CASE("The Display page ends with the second screen's rows where there is one, each switching its own setting", "[Menu][SecondScreen]")
 {
 	constexpr ESettingsPage Page = ESettingsPage::Display;
-	const std::array<std::pair<std::string_view, bool FSecondScreenOptions::*>, 5> Switches{{{Text::SecondDisplay::Shown.Label, &FSecondScreenOptions::bShown},
+	const std::array<std::pair<std::string_view, bool FSecondScreenOptions::*>, 6> Switches{{{Text::SecondDisplay::Shown.Label, &FSecondScreenOptions::bShown},
 		{Text::SecondDisplay::ClearsFirst.Label, &FSecondScreenOptions::bClearsFirst}, {Text::SecondDisplay::EnemyDetails.Label, &FSecondScreenOptions::bEnemyDetails},
+		{Text::SecondDisplay::DeathblowGuide.Label, &FSecondScreenOptions::bDeathblowGuide},
 		{Text::SecondDisplay::Dims.Label, &FSecondScreenOptions::bDims}, {Text::SecondDisplay::Sounds.Label, &FSecondScreenOptions::bSounds}}};
 	const int32 Added = 1 + static_cast<int32>(Switches.size());
 	FPlayerSettings Settings;

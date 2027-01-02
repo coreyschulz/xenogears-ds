@@ -1,6 +1,7 @@
 #include "Battle/BattleContext.h"
 #include "Battle/BattleResult.h"
 #include "Foundation/LittleEndian.h"
+#include "Game/CharacterSkills.h"
 #include "Game/GameState.h"
 #include "Game/PsxRandom.h"
 #include "Media/GameFileIndex.h"
@@ -252,4 +253,74 @@ TEST_CASE("Without Deathblow levels or practice, the next Deathblow needs only t
 	CHECK(PracticeGained(EDeathblowPractice::Double, 7) == 14);
 	CHECK(PracticeGained(EDeathblowPractice::Quadruple, 7) == 28);
 	CHECK(PracticeGained(EDeathblowPractice::None, 7) == 7);
+}
+
+TEST_CASE("The Deathblows told to be learnable are those that battles teach whoever has all the practice", "[Battle][Balance]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	const auto Executable = ReadBootExecutable(*Disc);
+	REQUIRE(Executable);
+	const auto Index = FGameFileIndex::Read(*Executable);
+	REQUIRE(Index);
+	const auto Growth = FBattleGrowthTable::Load(Disc->Image(), *Index);
+	REQUIRE(Growth);
+	constexpr std::size_t Records = 0x26C;
+	constexpr std::size_t RecordSize = 0xA4;
+	constexpr std::size_t Skills = 0x16C0;
+	constexpr std::size_t SkillsSize = 0x20;
+	constexpr std::size_t StoryFlags = 0x22B6;
+	// Battle after battle with all the practice there can be, until one teaches nothing.
+	const auto Taught = [&](uint8 Character, uint8 Level, uint16 Learned, bool bUpperTier, bool bLevels)
+	{
+		for (;;)
+		{
+			FGameState State;
+			FPsxRandom Random(1);
+			auto Context = std::make_unique<FBattleContext>();
+			Context->GameState = &State;
+			Context->Random = &Random;
+			Context->Balance.bDeathblowLevels = bLevels;
+			Context->PartyCharacters = {Character, 0xFF, 0xFF};
+			Context->InBattle[0] = true;
+			Context->Combatants[0].Character = Character;
+			Context->Combatants[0].DeathblowCounters.fill(0xFFFF);
+			const std::span<uint8> Block = State.Block();
+			Block[Records + Character * RecordSize + 0x62] = Level;
+			// Nobody rises a level by it.
+			LittleEndian::WriteU32(Block, Records + Character * RecordSize + 0x44, 1000000);
+			LittleEndian::WriteU16(Block, StoryFlags, bUpperTier ? 0x4000 : 0);
+			LittleEndian::WriteU16(Block, Skills + Character * SkillsSize, Learned);
+			GiveBattleRewards(*Context, *Growth);
+			REQUIRE(Context->Fault == EBattleFault::None);
+			const uint16 After = LittleEndian::ReadU16(Block, Skills + Character * SkillsSize);
+			if (After == Learned)
+			{
+				return Learned;
+			}
+			Learned = After;
+		}
+	};
+	int32 Some = 0;
+	for (uint8 Character = 0; Character < 11; ++Character)
+	{
+		for (const uint8 Level : {1, 4, 5, 9, 10, 16, 29, 30, 46, 49, 50, 70, 79, 80, 99})
+		{
+			// Nobody has the later ones without the first in the game, but a save changed by hand does.
+			for (const uint16 Learned : {0x0000, 0x8000, 0xE000, 0x5000, 0xFE00})
+			{
+				for (const int32 Rules : {0, 1, 2, 3})
+				{
+					const bool bUpperTier = (Rules & 1) != 0;
+					const bool bLevels = (Rules & 2) != 0;
+					INFO("character " << int32{Character} << ", level " << int32{Level} << ", learned " << Learned << ", rules " << Rules);
+					const uint16 Told = TeachableDeathblowMask(Character, Level, Learned, bUpperTier, bLevels, Growth->Bytes());
+					CHECK((Told & Learned) == 0);
+					CHECK((Told | Learned) == Taught(Character, Level, Learned, bUpperTier, bLevels));
+					Some += Told != 0 ? 1 : 0;
+				}
+			}
+		}
+	}
+	CHECK(Some > 500);
+	CHECK(TeachableDeathblowMask(0, 99, 0, true, true, {}) == 0);
 }

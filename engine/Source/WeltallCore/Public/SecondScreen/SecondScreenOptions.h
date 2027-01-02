@@ -13,6 +13,8 @@ namespace Weltall
 		bool bClearsFirst = true;
 		/** What the party does not know of its enemies is told: their HP, what they are weak to, what they leave. */
 		bool bEnemyDetails = false;
+		/** The attack mode lists the Deathblows that a member could learn now, greyed, beside those they know. */
+		bool bDeathblowGuide = false;
 		/** The display dims once the player has neither touched it nor pressed a button for a while. */
 		bool bDims = true;
 		/** A tap on it is heard as the menus' own buttons are. */

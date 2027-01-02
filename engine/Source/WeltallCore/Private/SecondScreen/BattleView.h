@@ -115,6 +115,8 @@ namespace Weltall
 		bool bTakes = false;
 		/** The player has it that the enemies' HP and the like are told. */
 		bool bTells = false;
+		/** The player has it that the Deathblows a member could learn now are listed too. */
+		bool bGuides = false;
 		/** How lit the attack mode's buttons are: less while a blow falls that nothing can be added to. */
 		float ButtonLight = 1.0f;
 		/** The attack mode as its turn began, which its parts keep their places by as the targets and the Deathblows become fewer. */
@@ -164,9 +166,9 @@ namespace Weltall
 			float CursorBottom = 0.0f;
 		};
 		FListSpan ListSpanOf(EBattleView View, const FBattlePanelFigures& Figures);
-		FListSpan AttackSpanOf(const FBattlePanelFigures& Figures, const FBattleViewFrame::FAttackStart& Start);
-		/** Whether the attack mode has any Deathblow to list as it stands. */
-		bool ListsDeathblows(const FBattlePanelAttack& Attack);
+		FListSpan AttackSpanOf(const FBattlePanelFigures& Figures, const FBattleViewFrame::FAttackStart& Start, bool bGuides);
+		/** Whether the attack mode has any Deathblow to list as it stands, with bGuides also of those to learn. */
+		bool ListsDeathblows(const FBattlePanelAttack& Attack, bool bGuides);
 
 		/** The glow of a button if a finger rests on it: drawn before the windows it must not lie on. */
 		void GlowHeld(const FBattleViewFrame& View, int32 Zone, const FPanelRect& Rect);

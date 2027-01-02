@@ -44,6 +44,8 @@ namespace Weltall
 		void Follow(const FBattlePanelFigures& Figures);
 		/** A screen of the port's own stands over the first screen and holds the battle: it rests as in a pause. */
 		void SetHeld(bool bInHeld) { bHeld = bInHeld; }
+		/** The player's option: the attack mode also lists the Deathblows that the member could learn now. */
+		void SetGuides(bool bInGuides);
 		/** A display frame's time passes. */
 		void Update(const FPanelTouch& Touch, double DeltaSeconds);
 		FWish Take(const FPanelGesture& Gesture);
@@ -103,6 +105,7 @@ namespace Weltall
 		FBattlePanelFigures Asked;
 		bool bThere = false;
 		bool bHeld = false;
+		bool bGuides = false;
 		FView View;
 		/** How lit the whole is, and the view below the members. */
 		float Presence = 0.0f;
