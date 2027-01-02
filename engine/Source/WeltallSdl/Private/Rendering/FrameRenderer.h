@@ -12,6 +12,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 
 namespace Weltall::Sdl
 {
@@ -43,6 +44,12 @@ namespace Weltall::Sdl
 		 */
 		void Render(SDL_GPUCommandBuffer* Commands, SDL_GPUTexture* Target, int32 Width, int32 Height, const FDisplayOptions& Options, const FDisplayFrame& Frame,
 			const FTouchControlsDraw& Touch = {});
+
+		/**
+		 * A number that stays while Render would draw the same picture, for a display that keeps showing its last; none for a frame
+		 * with more than 2D layers, or whose VRAM has changes still to be sent, which is to be drawn in any case.
+		 */
+		std::optional<uint64> PictureKey(int32 Width, int32 Height, const FDisplayOptions& Options, const FDisplayFrame& Frame);
 
 	private:
 		/** A frame while its layers are made ready. */

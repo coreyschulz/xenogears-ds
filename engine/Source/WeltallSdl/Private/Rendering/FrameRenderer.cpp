@@ -153,6 +153,41 @@ namespace Weltall::Sdl
 		}
 	}
 
+	std::optional<uint64> FFrameRenderer::PictureKey(int32 Width, int32 Height, const FDisplayOptions& Options, const FDisplayFrame& Frame)
+	{
+		const FPictureArea Shown = PictureArea(Width, Height, Options, Frame.Screen);
+		if (Options.Crt != ECrtFilter::Off || ComposedArea(Shown, Options, Frame.Screen).Rect.Height != Shown.Rect.Height)
+		{
+			return std::nullopt;
+		}
+		uint64 Key = static_cast<uint64>(Width) << 32 | static_cast<uint32>(Height);
+		for (const FDisplayLayer& Layer : Frame.Layers)
+		{
+			const auto* Part = std::get_if<FDisplayListPart>(&Layer);
+			if (Part == nullptr)
+			{
+				return std::nullopt;
+			}
+			const FDisplayList& List = *Part->List;
+			const FDrawListTarget Target{Width, Height, DisplayListRect(List, Shown, Frame.Screen), List.Screen};
+			FDrawListFrame Drawn = DisplayListFrame(*Part, Shown, false);
+			const std::size_t End = Drawn.End;
+			for (FDisplayListStretch Stretch = NextDisplayListStretch(List, Drawn.First, End); Stretch.First < Stretch.End;
+				 Stretch = NextDisplayListStretch(List, Stretch.End, End))
+			{
+				Drawn.First = Stretch.First;
+				Drawn.End = Stretch.End;
+				const FVramTexture& Vram = static_cast<const FVramTexture&>(*Stretch.Vram);
+				if (Vram.HasUpload())
+				{
+					return std::nullopt;
+				}
+				Key = DrawLists->Key(Key, Drawn, Target, Vram);
+			}
+		}
+		return Key;
+	}
+
 	void FFrameRenderer::DrawSources(SDL_GPUCommandBuffer* Commands, const FFramePlace& Place, const FDisplayLayer& Layer)
 	{
 		if (const auto* Part = std::get_if<FDisplayListPart>(&Layer))

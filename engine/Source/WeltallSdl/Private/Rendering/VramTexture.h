@@ -75,6 +75,9 @@ namespace Weltall::Sdl
 		/** The screen's pixels still to be written into its units (FVramRenderer), which are its caller's from then on. */
 		std::vector<FDisplayScreenWrite> TakeScreenWrites() { return std::exchange(ScreenWrites, {}); }
 
+		/** Another number for each thing it followed, of whatever VRAM: what was drawn from it stays as it is while this does. */
+		uint64 Version() const { return Followed; }
+
 		/** Null where the GPU could not hold it. */
 		SDL_GPUTexture* Units() const { return Texture.Get(); }
 
@@ -137,6 +140,7 @@ namespace Weltall::Sdl
 			uint32 Revision = 0;
 		};
 		std::optional<FTaken> Taken;
+		uint64 Followed = 0;
 		bool bUnitsPending = false;
 		bool bEdgesPending = false;
 		bool bMarksPending = false;

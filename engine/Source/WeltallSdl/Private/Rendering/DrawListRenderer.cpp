@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 #include <iterator>
 
 namespace Weltall::Sdl
@@ -101,6 +102,37 @@ namespace Weltall::Sdl
 			}
 		}
 		return Renderer;
+	}
+
+	uint64 FDrawListRenderer::Key(uint64 Before, const FDrawListFrame& Frame, const FDrawListTarget& Target, const FVramTexture& Vram)
+	{
+		uint64 Key = Before;
+		const auto Mix = [&Key](uint64 Value)
+		{
+			Key = (Key ^ Value) * 0x9E3779B97F4A7C15ULL;
+			Key ^= Key >> 29;
+		};
+		BuildDrawListBatch(Frame, Target, Batch);
+		const FDisplayRect Rows = DrawListRows(Target);
+		for (const int32 Value : {Target.Width, Target.Height, Target.ScreenRect.X, Target.ScreenRect.Y, Target.ScreenRect.Width, Target.ScreenRect.Height, Target.Screen.Width,
+				 Target.Screen.Height, Rows.X, Rows.Y, Rows.Width, Rows.Height})
+		{
+			Mix(static_cast<uint32>(Value));
+		}
+		Mix(Vram.Version());
+		for (const FDrawListRun& Run : Batch.Runs)
+		{
+			Mix(static_cast<uint64>(Run.VertexCount) << 32 | static_cast<uint64>(Run.Pass) << 8 | static_cast<uint64>(Run.Mode));
+		}
+		static_assert(sizeof(FDrawListVertex) % sizeof(uint64) == 0);
+		const std::byte* const Bytes = std::as_bytes(std::span(Batch.Vertices)).data();
+		for (std::size_t At = 0; At < Batch.Vertices.size() * sizeof(FDrawListVertex); At += sizeof(uint64))
+		{
+			uint64 Part;
+			std::memcpy(&Part, Bytes + At, sizeof(Part));
+			Mix(Part);
+		}
+		return Key;
 	}
 
 	void FDrawListRenderer::BeginFrame()
