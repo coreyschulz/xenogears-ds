@@ -67,7 +67,7 @@ The APKs in the [releases](https://github.com/coreyschulz/xenogears-ds/releases)
 ## Installing and the first start
 
 ```sh
-adb install -r app/build/outputs/apk/release/XenogearsDS-0.2.0-release.apk
+adb install -r app/build/outputs/apk/release/XenogearsDS-0.2.1-release.apk
 ```
 
 or copy the APK to the device and open it there.
