@@ -242,6 +242,11 @@ namespace Weltall
 		int32 Waiting = 0;
 		/** Those learned that can still come of it, in the game's order: at first all, in a gear also those of a higher attack level than it has now. */
 		std::vector<FBattlePanelDeathblow> Deathblows;
+		/**
+		 * On foot, the same of those not learned yet that the member could learn as they are now (TeachableDeathblowMask), as far
+		 * as the AP of a turn reach: pressed, they are blows like any others, and practice. In a gear nothing is learned.
+		 */
+		std::vector<FBattlePanelDeathblow> Teachable;
 		/** The member has no Deathblows of their own to build up to: any one press takes all the AP for a whole combo. */
 		bool bWholeCombo = false;
 		/** A press was made: the target stays. */

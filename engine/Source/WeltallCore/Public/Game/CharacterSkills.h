@@ -23,6 +23,13 @@ namespace Weltall
 	/** Bits for moves the character can learn. A level of FF ends its list, even if the save sets later bits. */
 	WELTALLCORE_API uint16 LearnableDeathblowMask(uint8 Character, std::span<const uint8> GrowthTable);
 
+	/**
+	 * The Deathblows a character at Level has not learned but could at the end of a battle, once practised enough: a battle
+	 * teaches them in the list's order and never one past the first that needs a higher level, nor the upper tier until
+	 * the story opens it. Without bLevels every level will do (FGameBalance::bDeathblowLevels).
+	 */
+	WELTALLCORE_API uint16 TeachableDeathblowMask(uint8 Character, int32 Level, uint16 Learned, bool bUpperTierOpen, bool bLevels, std::span<const uint8> GrowthTable);
+
 	/** Whether a character has learned a Deathblow (bit 0x8000 >> n of its first learned-skills word). */
 	WELTALLCORE_API bool IsDeathblowLearned(const FGameState& State, int32 Character, int32 Deathblow);
 

@@ -28,6 +28,28 @@ namespace Weltall
 		return static_cast<uint16>(0xFFFFu << (16 - Count));
 	}
 
+	uint16 TeachableDeathblowMask(uint8 Character, int32 Level, uint16 Learned, bool bUpperTierOpen, bool bLevels, std::span<const uint8> GrowthTable)
+	{
+		const uint16 Listed = LearnableDeathblowMask(Character, GrowthTable);
+		const std::size_t Levels = Character * CharacterSkills::GrowthRecordSize + CharacterSkills::DeathblowLevels;
+		const int32 Limit = bUpperTierOpen ? CharacterSkills::DeathblowCount : CharacterSkills::FirstUpperTier;
+		uint16 Teachable = 0;
+		for (int32 Number = 0; Number < Limit; ++Number)
+		{
+			const uint16 Bit = static_cast<uint16>(0x8000u >> Number);
+			if ((Learned & Bit) != 0)
+			{
+				continue;
+			}
+			if ((Listed & Bit) == 0 || (bLevels && Level < GrowthTable[Levels + static_cast<std::size_t>(Number)]))
+			{
+				break;
+			}
+			Teachable = static_cast<uint16>(Teachable | Bit);
+		}
+		return Teachable;
+	}
+
 	bool IsDeathblowLearned(const FGameState& State, int32 Character, int32 Deathblow)
 	{
 		using namespace GameStateLayout;

@@ -138,6 +138,7 @@ namespace Weltall::OptionsText
 		inline constexpr FRow Shown{"Use second screen", "Puts menus, maps and battle info there. Turn this off to play on one screen."};
 		inline constexpr FRow ClearsFirst{"Declutter main screen", "Hides the menus, compass and battle info the second screen already shows."};
 		inline constexpr FRow EnemyDetails{"Enemy details", "Shows enemies' HP, weaknesses and drops in battle."};
+		inline constexpr FRow DeathblowGuide{"Deathblow guide", "Shows the Deathblows you can learn now, greyed out, when you attack."};
 		inline constexpr FRow Dims{"Dim when idle", "Dims the second screen when you press nothing for a while."};
 		inline constexpr FRow Sounds{"Touch sounds", "Plays the menus' sounds when you touch the second screen."};
 	}

@@ -18,6 +18,7 @@
 #include "Foundation/LittleEndian.h"
 #include "Game/BattleGameFiles.h"
 #include "Game/BattleGameProgram.h"
+#include "Game/CharacterSkills.h"
 #include "Game/GameLoop.h"
 #include "Game/GameRun.h"
 #include "Game/GameSession.h"
@@ -28,6 +29,8 @@
 #include "Text/MessageTable.h"
 
 #include <algorithm>
+#include <limits>
+#include <numeric>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
@@ -664,6 +667,8 @@ namespace Weltall
 		/** The enemies' HP, down to the last blow of the attack mode whose number has come up. */
 		void FollowBlows(const FBattleContext& Battle);
 		void ReadDeathblowsOnFoot(const FFrame& Frame, const BattleOffer::FAttack& Attack);
+		/** The Deathblows whose bits Which has, as far as MostAp reach from a turn's start. */
+		void WriteDeathblowsOnFoot(const FFrame& Frame, const BattleOffer::FAttack& Attack, std::vector<FBattlePanelDeathblow>& Rows, uint16 Which, int32 MostAp);
 		void ReadGearDeathblows(const FFrame& Frame, const BattleOffer::FAttack& Attack);
 		/** The presses of Row that are not made yet, as the rules would take them: what they cost, and whether all of them can be. */
 		static void WeighPresses(const FFrame& Frame, BattleOffer::FAttack Attack, FBattlePanelDeathblow& Row);
@@ -1063,8 +1068,10 @@ namespace Weltall
 			FBattlePanelAttack None;
 			None.Made.swap(Attack.Made);
 			None.Deathblows.swap(Attack.Deathblows);
+			None.Teachable.swap(Attack.Teachable);
 			None.Made.clear();
 			None.Deathblows.clear();
+			None.Teachable.clear();
 			Attack = std::move(None);
 			return;
 		}
@@ -1093,6 +1100,7 @@ namespace Weltall
 		if (Now.bInGear)
 		{
 			ReadGearDeathblows(Frame, Now);
+			Attack.Teachable.clear();
 		}
 		else
 		{
@@ -1149,14 +1157,28 @@ namespace Weltall
 	void FBattlePanelReader::FState::ReadDeathblowsOnFoot(const FFrame& Frame, const BattleOffer::FAttack& Attack)
 	{
 		const FBattleContext& Battle = Frame.Battle;
-		const FBattlePartyInput& Party = Battle.Party;
-		std::vector<FBattlePanelDeathblow>& Rows = Figures.Attack.Deathblows;
-		const uint8 Character = Battle.Combatants[Attack.Slot].Character;
-		if (Figures.Attack.bWholeCombo || Battle.Program == nullptr || Character >= FBattleProgramTables::DeathblowListCount)
+		const FBattleCombatant& Combatant = Battle.Combatants[Attack.Slot];
+		if (Figures.Attack.bWholeCombo || Battle.Program == nullptr || Combatant.Character >= FBattleProgramTables::DeathblowListCount)
 		{
-			Rows.clear();
+			Figures.Attack.Deathblows.clear();
+			Figures.Attack.Teachable.clear();
 			return;
 		}
+		constexpr int32 AnyAp = std::numeric_limits<int32>::max();
+		const uint16 Learned = BattleOffer::Learned(Battle, Attack.Slot, GameStateLayout::Skills::Deathblows);
+		WriteDeathblowsOnFoot(Frame, Attack, Figures.Attack.Deathblows, Learned, AnyAp);
+		// Who fights as Id has his Deathblows, and learns none.
+		const uint16 Teachable = Battle.GameState == nullptr || Battle.IsIdsFighter(Attack.Slot) ? uint16{0}
+			: TeachableDeathblowMask(Combatant.Character, Combatant.Level, Learned, IsUpperDeathblowTierOpen(*Battle.GameState), Battle.Balance.bDeathblowLevels, Battle.Growth);
+		WriteDeathblowsOnFoot(Frame, Attack, Figures.Attack.Teachable, Teachable, Battle.Party.ApAtStart);
+	}
+
+	void FBattlePanelReader::FState::WriteDeathblowsOnFoot(const FFrame& Frame, const BattleOffer::FAttack& Attack, std::vector<FBattlePanelDeathblow>& Rows, uint16 Which, int32 MostAp)
+	{
+		const FBattleContext& Battle = Frame.Battle;
+		const FBattlePartyInput& Party = Battle.Party;
+		const uint8 Character = Battle.Combatants[Attack.Slot].Character;
+		const auto ApOf = [](EBattlePress Press) { return static_cast<int32>(Press) + 1; };
 		// The patterns of buttons that the presses so far begin and a Fierce one ends, by the Deathblow each performs.
 		struct FReachable
 		{
@@ -1165,13 +1187,14 @@ namespace Weltall
 		};
 		std::array<FReachable, FBattleProgramTables::PatternCount> Reachable{};
 		std::size_t Count = 0;
-		const uint16 Learned = BattleOffer::Learned(Battle, Attack.Slot, GameStateLayout::Skills::Deathblows);
 		for (uint8 Pattern = 0; Pattern < FBattleProgramTables::PatternCount; ++Pattern)
 		{
 			const auto& Buttons = Battle.Program->Patterns[Pattern];
 			const uint8 Deathblow = Battle.Program->Deathblows[Character][Pattern];
 			const auto Made = std::span<const uint8>(Party.Buttons).first(Party.ButtonCount);
-			if (BattleOffer::HasLearned(Learned, Deathblow) && std::equal(Made.begin(), Made.end(), Buttons.begin()))
+			const int32 Ap = std::accumulate(Buttons.begin(), std::find(Buttons.begin(), Buttons.end(), NoButton), ApOf(EBattlePress::Fierce),
+				[&ApOf](int32 Sum, uint8 Button) { return Sum + ApOf(PressOnFoot(Button)); });
+			if (BattleOffer::HasLearned(Which, Deathblow) && Ap <= MostAp && std::equal(Made.begin(), Made.end(), Buttons.begin()))
 			{
 				Reachable[Count++] = {Deathblow, Pattern};
 			}

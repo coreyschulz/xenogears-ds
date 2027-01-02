@@ -413,6 +413,7 @@ TEST_CASE("The second screen is in use and clears the main one at first, its ene
 	for (const FLine& Line : {FLine{"second_screen.shown", &FSecondScreenOptions::bShown, true},
 			 {"second_screen.clears_main_screen", &FSecondScreenOptions::bClearsFirst, true},
 			 {"second_screen.enemy_details", &FSecondScreenOptions::bEnemyDetails, false},
+			 {"second_screen.deathblow_guide", &FSecondScreenOptions::bDeathblowGuide, false},
 			 {"second_screen.dims_when_idle", &FSecondScreenOptions::bDims, true},
 			 {"second_screen.touch_sounds", &FSecondScreenOptions::bSounds, true}})
 	{

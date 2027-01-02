@@ -4,6 +4,7 @@
 #include "Battle/BattleRuntime.h"
 #include "Battle/Show/BattlePresentation.h"
 #include "Field/EventContext.h"
+#include "Foundation/LittleEndian.h"
 #include "Game/BattleGameFiles.h"
 #include "Game/BattleGameProgram.h"
 #include "Game/CharacterLooks.h"
@@ -880,7 +881,7 @@ TEST_CASE("A frame of the figures keeps the memory of the one before", "[SecondS
 			{
 				Battle.Frame();
 				Places->insert(Places->end(), {Figures.Enemies.data(), Figures.Enemies[0].Name.data(), Figures.Members[0].Name.data(), Figures.Members[0].GearName.data(),
-												  Figures.Commands.data(), Figures.Attack.Deathblows.data(), Figures.Rows.data(), Figures.Targets.data()});
+												  Figures.Commands.data(), Figures.Attack.Deathblows.data(), Figures.Attack.Teachable.data(), Figures.Rows.data(), Figures.Targets.data()});
 				if (!Figures.Rows.empty())
 				{
 					Places->push_back(Figures.Rows.back().Name.data());
@@ -1230,6 +1231,76 @@ TEST_CASE("On foot the Deathblows to come are those the member has learned, with
 		CHECK(Figures.Members[static_cast<std::size_t>(Slot)].StoredAp == 4 - Cost);
 	}
 	CHECK(Seen.size() == Trio.size());
+}
+
+TEST_CASE("The Deathblows to learn are those that the member's level, the story and a turn's AP allow", "[SecondScreen][Battle][Content]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	constexpr std::size_t FirstsDeathblows = 0x16C0;
+	constexpr std::size_t StoryFlags = 0x22B6;
+	// The first member has learned two of them.
+	FWatchedBattle Battle(*Disc, 15, 1, OneAlone, false, [](FGameSession& Session) { LittleEndian::WriteU16(Session.Game().Block(), FirstsDeathblows, 0xC000); });
+	const FBattlePanelAttack& Attack = Battle.Figures().Attack;
+	FBattleCombatant& Member = Battle.Context().Combatants[0];
+	FBattlePartyInput& Party = Battle.Context().Party;
+	Battle.ToRing();
+	CHECK(Attack.Teachable.empty());
+	Battle.Choose(FBattleTouch::Command(EBattleRingCommand::Attack));
+	Battle.UntilListens(EBattleAsk::Attack);
+	const auto Presses = [](const FBattlePanelDeathblow& Deathblow) { return std::vector(Deathblow.All().begin(), Deathblow.All().end()); };
+	const auto ToldAt = [&](uint8 Level)
+	{
+		Member.Level = Level;
+		Battle.Frame();
+		CHECK(Attack.Deathblows.size() == 2);
+		return Attack.Teachable.size();
+	};
+	// The third takes level 16 and the fourth 22.
+	CHECK(ToldAt(15) == 0);
+	REQUIRE(ToldAt(16) == 1);
+	CHECK(Presses(Attack.Teachable[0]) == std::vector{Strong, Fierce});
+	CHECK(Attack.Teachable[0].Name == Battle.TextOf(DeathblowName(Battle.Context(), Battle.Session().Text().NameTables, 0, 2)));
+	CHECK_FALSE(Attack.Teachable[0].Name.empty());
+	CHECK(Attack.Teachable[0].Cost == 5);
+	CHECK(Attack.Teachable[0].bPossible);
+	REQUIRE(ToldAt(22) == 2);
+	CHECK(Presses(Attack.Teachable[1]) == std::vector{Weak, Weak, Weak, Fierce});
+	CHECK(Attack.Teachable[1].Cost == 6);
+	// A turn of fewer AP does not reach the dear one.
+	for (const auto& [Ap, Count] : {std::pair{4, 0u}, std::pair{5, 1u}, std::pair{6, 2u}})
+	{
+		Party.ApAtStart = static_cast<uint8>(Ap);
+		Party.ApLeft = static_cast<uint8>(Ap);
+		CHECK(ToldAt(22) == Count);
+	}
+	Party.ApAtStart = Testing::ReadyPartyAp;
+	Party.ApLeft = Testing::ReadyPartyAp;
+	// Those of seven AP only once the story has opened them.
+	uint8* const Flags = const_cast<uint8*>(Battle.Session().Game().Block().data()) + StoryFlags + 1;
+	*Flags &= 0xBF;
+	CHECK(ToldAt(99) == 5);
+	*Flags |= 0x40;
+	CHECK(ToldAt(99) == 11);
+
+	// One press on, those that begin with it are left.
+	Member.Level = 22;
+	Battle.Choose(FBattleTouch::Press(Weak));
+	Battle.UntilListens(EBattleAsk::Attack);
+	REQUIRE(Attack.Teachable.size() == 1);
+	CHECK(Attack.Teachable[0].Done == 1);
+	CHECK(Attack.Teachable[0].Cost == 5);
+}
+
+TEST_CASE("In a gear there is no Deathblow to learn", "[SecondScreen][Battle][Content]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	FWatchedBattle Battle(*Disc, 414, 3, OneAlone, true, [](FGameSession& Session) { LittleEndian::WriteU16(Session.Game().Block(), 0x16C0, 0); });
+	Battle.Context().Combatants[0].Level = 99;
+	Battle.ToRing();
+	Battle.Choose(FBattleTouch::Command(EBattleRingCommand::Attack));
+	Battle.UntilListens(EBattleAsk::Attack);
+	CHECK(Battle.Figures().Attack.bInGear);
+	CHECK(Battle.Figures().Attack.Teachable.empty());
 }
 
 TEST_CASE("The gunman's presses are told with the ammunition of the gun that each fires", "[SecondScreen][Battle][Content]")

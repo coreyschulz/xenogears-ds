@@ -808,29 +808,29 @@ TEST_CASE("The second screen's rows change it at once, follow its window closed 
 		Press(Menu, EPadButton::Down);
 	}
 	Press(Menu, EPadButton::Right);
-	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, true, false, true, false});
-	for (int32 Row = 0; Row < 4; ++Row)
+	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, true, false, false, true, false});
+	for (int32 Row = 0; Row < 5; ++Row)
 	{
 		Press(Menu, EPadButton::Up);
 	}
 	Press(Menu, EPadButton::Left);
-	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{false, true, false, true, false});
+	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{false, true, false, false, true, false});
 	Press(Menu, EPadButton::Left);
-	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, true, false, true, false});
+	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, true, false, false, true, false});
 	CHECK(Settings.Changes == 3);
 	// Closed by its window's own button, it stays off as the row under it changes, and Right on its own row uses it again.
 	Settings.Current.SecondScreen.bShown = false;
 	Wait(Menu, 2);
 	Press(Menu, EPadButton::Down);
 	Press(Menu, EPadButton::Right);
-	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{false, false, false, true, false});
+	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{false, false, false, false, true, false});
 	Press(Menu, EPadButton::Up);
 	Press(Menu, EPadButton::Right);
-	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, false, false, true, false});
+	CHECK(Settings.Current.SecondScreen == FSecondScreenOptions{true, false, false, false, true, false});
 	CHECK(Settings.Kept.empty());
 	Press(Menu, EPadButton::Circle, 40);
 	REQUIRE(Settings.Kept.size() == 1);
-	CHECK(Settings.Kept.front().SecondScreen == FSecondScreenOptions{true, false, false, true, false});
+	CHECK(Settings.Kept.front().SecondScreen == FSecondScreenOptions{true, false, false, false, true, false});
 }
 
 TEST_CASE("The achievements' page signs in with what is typed, and shows a list with its pictures", "[Menu][Content][Achievements]")

@@ -44,6 +44,7 @@ namespace Weltall
 	void FBattlePage::Update(FGameRun& Game, FPanelHands&, const FPanelTouch& Touch, double DeltaSeconds)
 	{
 		Board.SetHeld(Game.HoldsGame());
+		Board.SetGuides(Game.Settings().SecondScreen.bDeathblowGuide);
 		Board.Update(Touch, DeltaSeconds);
 	}
 
