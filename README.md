@@ -1,5 +1,7 @@
 # Xenogears DS
 
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="80" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fcoreyschulz%2Fxenogears-ds)
+
 *Xenogears* (PlayStation, 1998) on two screens. The game plays on the upper one; the lower one is a touch screen of its own, drawn in the game's own look. It is made for the AYN Thor and should run on other Android devices with a second display. On a computer the second screen is a second window.
 
 https://github.com/user-attachments/assets/dcf05eb6-de4a-408b-ac5f-32fcb4954c8c
@@ -48,7 +50,7 @@ All of it works with buttons too, and you can go from one to the other at any mo
 
 ## Installing it
 
-1. Get the APK from the [releases](https://github.com/coreyschulz/xenogears-ds/releases/latest) and open it on the device, or run `adb install` from a computer. [android/README.md](android/README.md) tells how to build it yourself.
+1. Get the APK from the [releases](https://github.com/coreyschulz/xenogears-ds/releases/latest) and open it on the device, or run `adb install` from a computer. Or [add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fcoreyschulz%2Fxenogears-ds), which also tells you of new versions. [android/README.md](android/README.md) tells how to build it yourself.
 2. Copy the disc images into a folder on the device or its card, not straight into `Download`: Android does not let apps open that one.
 3. Start the app and choose the folder. It is asked for once. The images are read where they are, so leave them there.
 
