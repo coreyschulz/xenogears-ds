@@ -236,6 +236,7 @@ namespace Weltall
 			SecondHeldPerVblank.push_back(SecondLatch.TakeForTick());
 			if (static_cast<int32>(HeldPerVblank.size()) >= GameLoop->VblanksPerFrame())
 			{
+				++RunFrames;
 				RunFrame();
 				// Extra ticks from fast-forward must not spill into a different program or a normal-speed screen.
 				if (Pace > 1 && GameLoop && (GameLoop->ProgramRuns() != Runs || GamePace(*GameLoop, Console->Settings()) == 1))

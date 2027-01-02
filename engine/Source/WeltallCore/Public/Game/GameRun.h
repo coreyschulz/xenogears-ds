@@ -201,6 +201,9 @@ namespace Weltall
 		/** How far the display lies from the game's last frame but one to its last: 1 is the last. */
 		WELTALLCORE_API float FrameAlpha() const;
 
+		/** The game's frames run so far. */
+		uint64 FramesRun() const { return RunFrames; }
+
 		/** The programs the game runs; null where the console could not start again. */
 		FGameLoop* Loop() { return GameLoop.get(); }
 		const FGameLoop* Loop() const { return GameLoop.get(); }
@@ -314,6 +317,7 @@ namespace Weltall
 		std::unique_ptr<FGameSession> Console;
 		std::unique_ptr<FGameLoop> GameLoop;
 
+		uint64 RunFrames = 0;
 		FTickClock Vblanks;
 		FPadLatch Latch;
 		FPadLatch SecondLatch;

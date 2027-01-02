@@ -9,6 +9,15 @@
 
 namespace SdlKit
 {
+	/** The whole of the display whose name holds what the environment's Variable says; null where it says nothing, or none has it. */
+	SDL_Window* WindowOnDisplay(const char* Title, const char* Variable);
+
+	/** Whether the program has a handheld's two screens to itself (XDS_DISPLAY), with no desktop: no message box, no folder dialog. */
+	bool IsHandheld();
+
+	/** Whether a picture is drawn for each frame of the game alone, with none in between (XDS_GAME_RATE is 1): for a GPU without time for more. */
+	bool KeepsGameRate();
+
 	/** Whether SDL draws to no screen (its offscreen and dummy video drivers, for runs nobody attends): no message is shown, no window comes into use. */
 	bool IsUnattended();
 

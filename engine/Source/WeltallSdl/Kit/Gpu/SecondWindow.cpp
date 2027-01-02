@@ -1,5 +1,7 @@
 #include "Kit/Gpu/SecondWindow.h"
 
+#include "Kit/Window.h"
+
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_timer.h>
@@ -45,6 +47,13 @@ namespace SdlKit
 		: Device(InDevice)
 	{
 #if !defined(SDL_PLATFORM_ANDROID)
+		if (SDL_Window* const OnDisplay = WindowOnDisplay(Title, "XDS_SECOND_DISPLAY"))
+		{
+			// Nothing lies over it, and nobody says that it is seen.
+			bSeen = true;
+			Take(OnDisplay);
+			return;
+		}
 		// The keyboard stays the first window's, and a click presses here at once instead of bringing the window up first.
 		SDL_Window* const Opened = SDL_CreateWindow(Title, Width, Height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_NOT_FOCUSABLE);
 		// In the display's lower right corner, where it covers the least of the game's own window.

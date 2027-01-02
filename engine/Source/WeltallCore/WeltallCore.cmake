@@ -15,6 +15,10 @@ else()
 	set(WELTALL_LANGUAGE_OPTIONS -fno-exceptions -fno-rtti)
 	set(WELTALL_LANGUAGE_DEFINITIONS "")
 	set(WELTALL_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Werror)
+	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+		# GCC 14 gives these where Clang does not: a local named as a member, and accesses in the standard library that cannot happen.
+		list(APPEND WELTALL_WARNINGS -Wno-error=shadow -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized)
+	endif()
 endif()
 
 file(GLOB_RECURSE WELTALL_CORE_SOURCES CONFIGURE_DEPENDS "${WELTALL_CORE_DIR}/Private/*.cpp")

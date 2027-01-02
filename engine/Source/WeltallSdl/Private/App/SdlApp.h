@@ -145,5 +145,10 @@ namespace Weltall::Sdl
 		/** What the player is told of the game's stop, once the last picture is shown. */
 		std::string StopNotice;
 		bool bQuit = false;
+
+		/** Whether to draw: always, but with KeepsGameRate once for each frame of the game, which then has its time. */
+		bool IsPictureDue();
+		uint64 FramesDrawn = 0;
+		Uint64 LastDrawn = 0;
 	};
 }
