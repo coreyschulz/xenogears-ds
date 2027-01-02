@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL_error.h>
 
+#include <atomic>
 #include <cstring>
 #include <utility>
 
@@ -47,6 +48,15 @@ namespace Weltall::Sdl
 		: Device(InDevice), Fonts(std::move(InFonts)), Packs(InPacks), Bound(InPacks, SdlKit::MostTextureSize),
 		  Texture(SdlKit::MakeTexture(InDevice, SDL_GPU_TEXTUREFORMAT_R16_UINT, FVram::Width, FVram::Rows, DrawnUsage))
 	{
+	}
+
+	namespace
+	{
+		uint64 NextVersion()
+		{
+			static std::atomic<uint64> Last = 0;
+			return ++Last;
+		}
 	}
 
 	void FVramTexture::SetUpscaled(bool bUpscaled)
@@ -108,6 +118,7 @@ namespace Weltall::Sdl
 			const std::span<const uint8> UnitEdges = Vram.AllEdges();
 			bEdgesPending |= Stage(EdgesStaged, UnitEdges.data(), static_cast<uint32>(UnitEdges.size_bytes()));
 		}
+		Followed = NextVersion();
 		Taken = FTaken{Vram.Lineage(), Vram.Revision()};
 		const std::span<const uint16> Units = Vram.AllUnits();
 		bUnitsPending |= Stage(UnitsStaged, Units.data(), static_cast<uint32>(Units.size_bytes()));
@@ -128,11 +139,16 @@ namespace Weltall::Sdl
 		if (auto Changed = Bound.Follow(Vram, Uses))
 		{
 			Shown.Take(std::move(*Changed));
+			Followed = NextVersion();
 		}
 	}
 
 	void FVramTexture::WriteScreen(std::span<const FDisplayScreenWrite> Written)
 	{
+		if (!Written.empty())
+		{
+			Followed = NextVersion();
+		}
 		std::vector<FVramRect> Rectangles;
 		for (const FDisplayScreenWrite& Write : Written)
 		{

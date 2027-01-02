@@ -43,6 +43,9 @@ namespace Weltall::Sdl
 		/** Frame's triangles added to the display frame's, its textures fetched from Vram. */
 		FPrepared Prepare(const FDrawListFrame& Frame, const FDrawListTarget& Target, const FVramTexture& Vram);
 
+		/** What Frame would draw on Target, as a number made of its triangles and the state of Vram, added to Before's. */
+		uint64 Key(uint64 Before, const FDrawListFrame& Frame, const FDrawListTarget& Target, const FVramTexture& Vram);
+
 		/** Sends the display frame's triangles. Copy pass, after every Prepare of the frame. */
 		void Upload(SDL_GPUCopyPass* Copy);
 

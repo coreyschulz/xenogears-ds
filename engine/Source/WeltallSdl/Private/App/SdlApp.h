@@ -10,6 +10,7 @@
 #include "Input/DeviceInput.h"
 #include "Input/TextTyping.h"
 #include "Kit/Window.h"
+#include "Rendering/SecondPicture.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
@@ -36,7 +37,6 @@ namespace Weltall
 
 namespace Weltall::Sdl
 {
-	class FFrameRenderer;
 	class FGameHost;
 	class FGpuDisplayDevice;
 
@@ -114,6 +114,9 @@ namespace Weltall::Sdl
 		/** The second display, and what draws there in the format its targets have. */
 		std::unique_ptr<SdlKit::FSecondWindow> Second;
 		std::unique_ptr<FFrameRenderer> SecondRenderer;
+		/** What it shows, in which of its windows. */
+		FSecondPicture SecondPicture;
+		uint64 SecondWindows = 0;
 		SDL_GPUTextureFormat SecondFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
 		/** It is there to be drawn to and seen. */
 		bool bSecondThere = false;

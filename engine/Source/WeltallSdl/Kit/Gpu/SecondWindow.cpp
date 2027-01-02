@@ -90,6 +90,7 @@ namespace SdlKit
 			SDL_SetGPUSwapchainParameters(Device, Taken, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_MAILBOX);
 		}
 		Window = Taken;
+		++WindowsTaken;
 	}
 
 	void FSecondWindow::LetGo()
@@ -149,6 +150,16 @@ namespace SdlKit
 	SDL_GPUTextureFormat FSecondWindow::Format() const
 	{
 		return SDL_GetGPUSwapchainTextureFormat(Device, Window);
+	}
+
+	bool FSecondWindow::IsDue() const
+	{
+		return Window != nullptr && SDL_GetTicksNS() + MostEarly >= Due;
+	}
+
+	void FSecondWindow::KeepLast()
+	{
+		Due = std::max(Due + Period, SDL_GetTicksNS());
 	}
 
 	bool FSecondWindow::Draw(const FWindowGpu::FDrawFrame& DrawFrame)

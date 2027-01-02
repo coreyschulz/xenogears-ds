@@ -145,7 +145,11 @@ namespace Weltall
 
 	float FPanelCanvas::Pulse(double Period) const
 	{
-		return static_cast<float>(0.5 - 0.5 * std::cos(Clock / Period * 2.0 * std::numbers::pi));
+		// In steps of brightness too fine to be seen: between two of them the page stays the same picture, which a display
+		// then need not be given again.
+		constexpr double Steps = 24.0;
+		const double Smooth = 0.5 - 0.5 * std::cos(Clock / Period * 2.0 * std::numbers::pi);
+		return static_cast<float>(std::round(Smooth * Steps) / Steps);
 	}
 
 	FPanelCanvas::FClip::FClip(FPanelCanvas& InCanvas, const FPanelRect& Rect) : Canvas(InCanvas), Before(InCanvas.Clip)

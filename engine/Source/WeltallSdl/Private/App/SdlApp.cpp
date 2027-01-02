@@ -30,6 +30,7 @@
 
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace Weltall::Sdl
 {
@@ -390,6 +391,7 @@ namespace Weltall::Sdl
 		{
 			SecondRenderer.reset();
 			Second.reset();
+			SecondPicture.Forget();
 		}
 		else if (!Second && !SdlKit::IsUnattended())
 		{
@@ -401,6 +403,7 @@ namespace Weltall::Sdl
 		if (bThere && (!SecondRenderer || Second->Format() != SecondFormat))
 		{
 			SecondFormat = Second->Format();
+			SecondPicture.Forget();
 			SecondRenderer = FFrameRenderer::Create(Gpu->Device(), SecondFormat);
 			if (!SecondRenderer)
 			{
@@ -659,16 +662,39 @@ namespace Weltall::Sdl
 		{
 			return;
 		}
-		Second->Draw([this](SDL_GPUCommandBuffer* Commands, SDL_GPUTexture* Target, int Width, int Height)
+		if (!Second->IsDue())
+		{
+			return;
+		}
+		if (std::exchange(SecondWindows, Second->Windows()) != Second->Windows())
+		{
+			SecondPicture.Forget();
+		}
+		const FDisplayFrame Below = Host->CaptureSecond();
+		if (SecondWidth > 0 && !SecondPicture.IsNew(*SecondRenderer, SecondWidth, SecondHeight, FSecondScreen::ScreenOptions(), Below))
+		{
+			Second->KeepLast();
+			return;
+		}
+		const bool bDrawn = Second->Draw([this, &Below](SDL_GPUCommandBuffer* Commands, SDL_GPUTexture* Target, int Width, int Height)
 		{
 			SecondWidth = Width;
 			SecondHeight = Height;
-			SecondRenderer->Render(Commands, Target, Width, Height, FSecondScreen::ScreenOptions(), Host->CaptureSecond(), FTouchControlsDraw{});
+			SecondRenderer->Render(Commands, Target, Width, Height, FSecondScreen::ScreenOptions(), Below, FTouchControlsDraw{});
 		});
+		if (!bDrawn)
+		{
+			SecondPicture.Forget();
+		}
 	}
 
 	SDL_AppResult FSdlApp::HandleEvent(const SDL_Event& Event)
 	{
+		if (Event.type >= SDL_EVENT_WINDOW_FIRST && Event.type <= SDL_EVENT_WINDOW_LAST)
+		{
+			// The second window may have another size, or have lost what it showed.
+			SecondPicture.Forget();
+		}
 		if (Second)
 		{
 			Second->Follow(Event);

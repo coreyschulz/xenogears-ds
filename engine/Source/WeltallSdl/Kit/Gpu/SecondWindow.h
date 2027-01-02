@@ -51,6 +51,13 @@ namespace SdlKit
 		/** The format of the targets drawn into; only where the window is there. */
 		SDL_GPUTextureFormat Format() const;
 
+		/** Whether the display takes a frame now: asked first, a frame it would not take need not be made. */
+		bool IsDue() const;
+		/** Lets the frame due now go by: the display keeps the last. */
+		void KeepLast();
+		/** Changes with each window taken, which starts without a picture. */
+		Uint64 Windows() const { return WindowsTaken; }
+
 		/** Draws a frame where the display takes one now, no more of them than it shows; whether it did. */
 		bool Draw(const FWindowGpu::FDrawFrame& DrawFrame);
 
@@ -74,6 +81,7 @@ namespace SdlKit
 		/** The time between two pictures of its display, and when the next is due; 0 on a desktop. */
 		Uint64 Period = 0;
 		Uint64 Due = 0;
+		Uint64 WindowsTaken = 0;
 	};
 
 	/**
