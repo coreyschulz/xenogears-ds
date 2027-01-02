@@ -93,14 +93,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  mac:
+  # The part between the engine and the devices, which the app for Android shares with the one for a computer.
+  frontend-tests:
     needs: version
     if: needs.version.outputs.build == 'true'
     runs-on: xcode-27
     timeout-minutes: 90
-    env:
-      NAME: ${{ needs.version.outputs.name }}
-      CODE: ${{ needs.version.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,27 +109,18 @@ jobs:
           path: ~/shader-tools
           key: shader-tools-${{ hashFiles('.github/release/shader-tools.sh') }}
       - run: .github/release/shader-tools.sh ~/shader-tools
-      - name: Build the app and the frontend's tests
+      - name: Build the frontend's tests
         run: |
-          .github/release/version.sh set "$NAME" "$CODE"
           export VULKAN_SDK="$HOME/shader-tools"
-          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
-            -S engine/Source/WeltallSdl -B "$RUNNER_TEMP/mac"
-          ninja -C "$RUNNER_TEMP/mac" WeltallSdl WeltallSdlTests
-      - name: Run the frontend's tests
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S engine/Source/WeltallSdl -B "$RUNNER_TEMP/frontend"
+          ninja -C "$RUNNER_TEMP/frontend" WeltallSdlTests
+      - name: Run them
         working-directory: engine
-        run: '"$RUNNER_TEMP/mac/WeltallSdlTests"'
-      - run: .github/release/pack-mac.sh "$RUNNER_TEMP/mac/XenogearsDS.app" "$RUNNER_TEMP/XenogearsDS-$NAME-macOS.zip"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mac
-          path: ${{ runner.temp }}/XenogearsDS-${{ needs.version.outputs.name }}-macOS.zip
-          if-no-files-found: error
-          retention-days: 7
+        run: '"$RUNNER_TEMP/frontend/WeltallSdlTests"'
 
   # The only job that has the key and may write to the repository. It builds nothing.
   release:
-    needs: [version, tests, android, mac]
+    needs: [version, tests, frontend-tests, android]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -150,8 +139,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: android
           path: ${{ runner.temp }}/built
-          merge-multiple: true
       - name: Sign the app for Android
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -164,5 +153,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          .github/release/publish.sh "$LAST" "$NAME" "$CODE" \
-            "$RUNNER_TEMP/built/XenogearsDS-$NAME.apk" "$RUNNER_TEMP/built/XenogearsDS-$NAME-macOS.zip"
+          .github/release/publish.sh "$LAST" "$NAME" "$CODE" "$RUNNER_TEMP/built/XenogearsDS-$NAME.apk"

@@ -1,6 +1,6 @@
 # Releasing
 
-What is merged into `main` is released by itself. `.github/workflows/release.yml` builds and tests it, signs the APK with the releases' key, and publishes the APK and the Mac app. Nothing is asked in between, so **whatever should be tried on a device has to be tried before it is merged**.
+What is merged into `main` is released by itself. `.github/workflows/release.yml` builds and tests it, signs the APK with the releases' key, and publishes the APK. Nothing is asked in between, so **whatever should be tried on a device has to be tried before it is merged**.
 
 Every pull request is built and tested the same way, without the key and without publishing.
 
@@ -25,6 +25,10 @@ The last number goes up by one: 0.3.0, 0.3.1. For any other step, set `appVersio
 ```
 
 It ends at the next heading of the same size (`##`). The notes can still be edited on GitHub after the release.
+
+## The Mac app
+
+It is not released any more; the last one is in 0.3.0. [README.md](../README.md#on-a-computer) tells how to build it.
 
 ## When it fails
 

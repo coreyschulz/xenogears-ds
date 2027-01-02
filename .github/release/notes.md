@@ -1,6 +1,6 @@
-*Xenogears* (PlayStation, 1998) on two screens. The game plays on the upper one; the lower one is a touch screen of its own, drawn in the game's own look. It is made for the AYN Thor and should run on other Android devices with a second display. On a Mac the second screen is a second window.
+*Xenogears* (PlayStation, 1998) on two screens. The game plays on the upper one; the lower one is a touch screen of its own, drawn in the game's own look. It is made for the AYN Thor and should run on other Android devices with a second display.
 
-**You need your own discs.** Nothing of the game is in these files. A BIOS file is not needed.
+**You need your own discs.** Nothing of the game is in the app. A BIOS file is not needed.
 
 ## New in @VERSION@
 
@@ -25,11 +25,10 @@ All of it works with buttons too.
 | | For |
 |---|---|
 | `XenogearsDS-@VERSION@.apk` | Android 10 or later with two displays, 64-bit ARM and Vulkan |
-| `XenogearsDS-@VERSION@-macOS.zip` | macOS 13.3 or later, Apple silicon and Intel |
 
 **Android:** open the APK on the device. Copy your disc images into a folder there, not straight into `Download`. Start the app and choose that folder.
 
-**Mac:** unzip it, put your disc images into the folder `Games`, and open the app. Apple has not notarized it, so macOS blocks it the first time: go to **System Settings → Privacy & Security** then, and click **Open Anyway**. If macOS asks whether the app may read the folder it lies in, allow it, or it cannot find the discs.
+**On a Mac?** The last Mac app in the releases is that of [0.3.0](https://github.com/coreyschulz/xenogears-ds/releases/tag/v0.3.0). A newer one can be [built from the source](https://github.com/coreyschulz/xenogears-ds/blob/v@VERSION@/README.md#on-a-computer).
 
 Disc images can be BIN with CUE, CHD, IMG, MDF or ISO, of the USA or the Japanese release.
 
@@ -37,6 +36,6 @@ Disc images can be BIN with CUE, CHD, IMG, MDF or ISO, of the USA or the Japanes
 
 - **Version 0.1.0 runs on a real AYN Thor** (Android 13), where only the beginning of the game has been played so far. Releases are now built and published automatically once a change is merged: the engine's tests have passed, those that need no discs, but this version may not have been tried on a device yet. Nobody has played this port through to the end.
 - **Android deletes the saves with the app.** **Options → Saves → Back up saves** puts them all into one file, but not the save states.
-- **Something wrong?** Please report it in [this repository's issues](https://github.com/coreyschulz/xenogears-ds/issues), not to Weltall, with the log: **Options → Saves → Save the log** on Android, `~/Library/Application Support/Xenogears DS/Logs/Weltall.log` on a Mac.
+- **Something wrong?** Please report it in [this repository's issues](https://github.com/coreyschulz/xenogears-ds/issues), not to Weltall, with the log: **Options → Saves → Save the log**.
 
-The port is built on [Weltall](https://github.com/Roman215/Weltall) 1.1.4 by Roman215, without which it would not exist. Its licence (MIT) and those of everything else inside come with both downloads. *Xenogears* belongs to Square Enix, and this project has nothing to do with them.
+The port is built on [Weltall](https://github.com/Roman215/Weltall) 1.1.4 by Roman215, without which it would not exist. Its licence (MIT) and those of everything else inside come with the app. *Xenogears* belongs to Square Enix, and this project has nothing to do with them.

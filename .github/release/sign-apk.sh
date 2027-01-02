@@ -9,7 +9,7 @@ TOOLS="$ANDROID_HOME/build-tools/35.0.0"
 
 # It is a debug keystore, whose password is the same everywhere: the file itself is what is secret.
 "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
-	--v4-signing-enabled false --out "$OUT" "$BUILT"
+	--v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false --out "$OUT" "$BUILT"
 
 certificates=$("$TOOLS/apksigner" verify --print-certs "$OUT" | sed -n 's/.*certificate SHA-256 digest: //p')
 [[ $certificates == "$CERTIFICATE" ]] || { echo "Signed with another key: $certificates" >&2; exit 1; }

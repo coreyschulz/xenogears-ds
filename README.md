@@ -81,7 +81,7 @@ Good to know:
 
 The same program, with a second window that takes the mouse as a finger.
 
-**The Mac app** is in the [releases](https://github.com/coreyschulz/xenogears-ds/releases/latest) too, for macOS 13.3 or later on Apple silicon and Intel. Unzip it, put your disc images into the folder `Games` beside the app, and open the app. Apple has not notarized it, so macOS blocks it the first time: go to **System Settings → Privacy & Security** then, and click **Open Anyway**.
+**The Mac app** is in [release 0.3.0](https://github.com/coreyschulz/xenogears-ds/releases/tag/v0.3.0), for macOS 13.3 or later on Apple silicon and Intel. Unzip it, put your disc images into the folder `Games` beside the app, and open the app. Apple has not notarized it, so macOS blocks it the first time: go to **System Settings → Privacy & Security** then, and click **Open Anyway**. Releases after that one are for Android only; build a newer Mac app yourself, as below.
 
 **To build it** you need CMake 3.25, Ninja, a C++20 compiler and the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home). SDL is downloaded as the build is configured. On a Mac, with your version of the Vulkan SDK in the first line:
 
@@ -91,7 +91,7 @@ cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S engine/Source/WeltallSdl -B build
 ninja -C build WeltallSdl
 ```
 
-This makes `build/XenogearsDS.app`, for the Mac it is built on. Put a folder `Games` with your disc images beside it, or choose their folder when it asks. The app in the releases is configured with `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3` as well, and signed with `codesign --force --deep --sign -`.
+This makes `build/XenogearsDS.app`, for the Mac it is built on. Put a folder `Games` with your disc images beside it, or choose their folder when it asks. The app in release 0.3.0 was configured with `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3` as well, and signed with `codesign --force --deep --sign -`.
 
 Settings and saves are in `~/Library/Application Support/Xenogears DS`.
 
