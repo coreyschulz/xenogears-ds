@@ -62,7 +62,7 @@ keyPassword=…
 
 `storeFile` is taken from this folder. Keep a copy of the key elsewhere.
 
-The APKs in the [releases](https://github.com/coreyschulz/xenogears-ds/releases) have the debug key of the computer that made them, so every later one needs that key as well. The SHA-256 of its certificate is `8ab368f392301a1b63b108085aac0a9d507b123b7335e275ab59b1bb3fb5a2a1` (`apksigner verify --print-certs` shows it). An APK that you build has another key, so neither goes over the other: back up the saves and remove the app first.
+The APKs in the [releases](https://github.com/coreyschulz/xenogears-ds/releases) have the debug key of the computer that made the first ones, so every later one needs that key as well. [The workflow that makes them](../docs/releasing.md) has it as a secret. The SHA-256 of its certificate is `8ab368f392301a1b63b108085aac0a9d507b123b7335e275ab59b1bb3fb5a2a1` (`apksigner verify --print-certs` shows it). An APK that you build has another key, so neither goes over the other: back up the saves and remove the app first.
 
 ## Installing and the first start
 

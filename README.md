@@ -113,6 +113,7 @@ For Linux and Windows there are presets in `engine/Source/WeltallSdl/CMakePreset
 | `engine` | Weltall 1.1.4 with the second screen. [engine/UPSTREAM.md](engine/UPSTREAM.md) lists what is new and what is changed |
 | `engine/Source/WeltallCore/Private/SecondScreen` | The second screen's pages |
 | `android` | The Android app |
+| `.github` | What builds and publishes the releases. [docs/releasing.md](docs/releasing.md) tells how |
 
 The tests need your discs in `engine/Games`, and skip what they cannot find:
 
